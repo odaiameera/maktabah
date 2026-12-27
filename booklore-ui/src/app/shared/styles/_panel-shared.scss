@@ -17,23 +17,24 @@
     justify-content: center;
     width: 48px;
     height: 48px;
-    background: var(--primary-color);
+    background: color-mix(in srgb, var(--primary-color) 12%, var(--card-background));
     border-radius: 10px;
     flex-shrink: 0;
 
     .header-icon {
       font-size: 1.5rem;
-      color: var(--primary-contrast-color);
+      color: var(--primary-color);
     }
   }
 
   .header-text {
     flex: 1;
+    padding-right: 1.6rem;
 
     .panel-title {
       margin: 0 0 0.25rem 0;
-      font-size: 1.25rem;
-      font-weight: 600;
+      font: 500 25px/1.2 Georgia, serif;
+      letter-spacing: -.025em;
       color: var(--text-color);
     }
 

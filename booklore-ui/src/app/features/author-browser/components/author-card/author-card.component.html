@@ -1,4 +1,4 @@
-<div class="author-card" [class.selected]="isSelected" (click)="onCardClick($event)">
+<div class="author-card" tabindex="0" (keydown.enter)="onCardClick($event)" [class.selected]="isSelected" (click)="onCardClick($event)">
   <div class="cover-container" [ngClass]="{'loaded': isImageLoaded}">
     @if (hasPhoto) {
       <img
@@ -11,8 +11,8 @@
         (load)="onImageLoad()"
         (error)="onPhotoError()"/>
     } @else {
-      <div class="author-photo-placeholder">
-        <i class="pi pi-user"></i>
+      <div class="author-photo-placeholder" [attr.data-tone]="author.id % 4">
+        <span aria-hidden="true">{{ initials }}</span>
       </div>
     }
 

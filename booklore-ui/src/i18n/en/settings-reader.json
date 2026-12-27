@@ -1,23 +1,23 @@
 {
   "title": "Reader Preferences",
-  "description": "Configure reading experience settings for your library. Set default preferences that serve as overrides for individual books, or allow each book to maintain its own custom settings for PDF, EPUB, FB2, MOBI, AZW3, and CBX formats.",
+  "description": "Choose how each reader displays your books. Changes save automatically.",
   "appMode": {
-    "title": "Settings Application Mode",
-    "description": "Configure how default reader settings are applied across your library. Choose \"Default Override\" to enforce your preferred defaults across all books of the same format, or select \"Book-Specific\" to preserve individual reading preferences for each book.",
-    "pdfLabel": "PDF Reader Settings",
-    "pdfDesc": "Control whether your default zoom level, page layout, and navigation preferences apply to all PDFs or if each document retains its own settings.",
-    "ebookLabel": "eBook Reader Settings",
-    "ebookDesc": "Determine whether your default font, theme, and layout preferences apply to all eBooks (EPUB, FB2, MOBI, AZW3) or if each book maintains its own settings.",
-    "comicLabel": "Comic Book Reader Settings",
-    "comicDesc": "Set whether your default page layout, reading direction, and scaling preferences apply to all comics (CBZ, CBR, CB7) or if each file keeps its own settings.",
-    "streamingPdfLabel": "Streaming PDF Reader Settings",
-    "streamingPdfDesc": "Choose whether your default view mode, fit mode, and scroll direction apply to all streaming PDFs or if each document maintains its own configuration.",
-    "defaultOverride": "Default Override",
-    "bookSpecific": "Book-Specific"
+    "title": "Settings by format",
+    "description": "Apply the defaults below to every book in a format, or let each book remember its own settings.",
+    "pdfLabel": "PDFs",
+    "pdfDesc": "Zoom and page layout",
+    "ebookLabel": "Ebooks",
+    "ebookDesc": "Fonts, theme and layout for EPUB, FB2, MOBI and AZW3",
+    "comicLabel": "Comics",
+    "comicDesc": "Page layout and scaling for CBZ, CBR and CB7",
+    "streamingPdfLabel": "Streaming PDFs",
+    "streamingPdfDesc": "Page fit, viewing mode and scrolling",
+    "defaultOverride": "Use defaults",
+    "bookSpecific": "Per book"
   },
   "ebook": {
-    "sectionTitle": "eBook Reader: Default Settings",
-    "sectionDesc": "Set default preferences for eBook formats (EPUB, FB2, MOBI, AZW3). When \"Default Override\" mode is active, these settings will override individual book preferences. Configure typography, themes, text flow, and layout options.",
+    "sectionTitle": "Ebook defaults",
+    "sectionDesc": "Choose the colors, typography and page layout for your ebooks.",
     "appearance": "Appearance",
     "theme": "Theme",
     "themeDesc": "Select a color scheme to match your reading environment and comfort.",
@@ -55,8 +55,8 @@
     "maxHeightDesc": "Limit the maximum height of the reading area to fit your screen."
   },
   "pdf": {
-    "sectionTitle": "PDF Reader: Default Settings",
-    "sectionDesc": "Set default preferences for PDF documents. When \"Default Override\" mode is active, these settings will override individual document preferences. Configure zoom levels, display modes, scroll behavior, and navigation.",
+    "sectionTitle": "PDF defaults",
+    "sectionDesc": "Choose the page spread and zoom level for PDFs.",
     "pageSpread": "Page Spread",
     "pageSpreadDesc": "Choose how PDF pages are displayed - single page or double page spread view.",
     "pageZoom": "Page Zoom",
@@ -70,8 +70,8 @@
     "actualSize": "Actual Size"
   },
   "cbx": {
-    "sectionTitle": "Comic Book Reader: Default Settings",
-    "sectionDesc": "Set default preferences for comic book archives (CBZ, CBR, CB7). When \"Default Override\" mode is active, these settings will override individual file preferences. Configure page layout, reading direction, and image rendering.",
+    "sectionTitle": "Comic defaults",
+    "sectionDesc": "Choose how comic pages fit the screen and how you move between them.",
     "pageSpread": "Page Spread",
     "pageSpreadDesc": "Configure how comic book pages are displayed - single page or double page spread.",
     "pageLayout": "Page Layout",
@@ -98,8 +98,8 @@
     "white": "White"
   },
   "streamingPdf": {
-    "sectionTitle": "Streaming PDF Reader: Default Settings",
-    "sectionDesc": "Configure default preferences for the streaming PDF reader. When \"Default Override\" mode is enabled, these settings will take precedence over per-file preferences. Adjust page layout, zoom behavior, scrolling mode, and rendering options for an optimal reading experience.",
+    "sectionTitle": "Streaming PDF defaults",
+    "sectionDesc": "Choose how pages fit and scroll in the streaming reader.",
     "pageSpread": "Page Spread",
     "pageSpreadDesc": "Configure how PDF pages are displayed - single page or double page spread.",
     "pageLayout": "Page Layout",

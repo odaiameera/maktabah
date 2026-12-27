@@ -1,4 +1,4 @@
-import {inject, Injectable} from '@angular/core';
+import {DestroyRef, inject, Injectable} from '@angular/core';
 import {BehaviorSubject} from 'rxjs';
 import {MessageService} from 'primeng/api';
 import {TranslocoService} from '@jsverse/transloco';
@@ -17,11 +17,13 @@ export class SidebarFilterTogglePrefService {
   private readonly showFilterSubject = new BehaviorSubject<boolean>(true);
   readonly showFilter$ = this.showFilterSubject.asObservable();
 
+  private readonly compact = window.matchMedia('(max-width: 991px)');
+
   constructor() {
-    const isNarrow = window.innerWidth <= 768;
-    this.showFilterSubject = new BehaviorSubject<boolean>(!isNarrow);
-    this.showFilter$ = this.showFilterSubject.asObservable();
-    this.loadFromStorage();
+    const sync = () => this.loadFromStorage();
+    this.compact.addEventListener('change', sync);
+    inject(DestroyRef).onDestroy(() => this.compact.removeEventListener('change', sync));
+    sync();
   }
 
   get selectedShowFilter(): boolean {
@@ -42,7 +44,7 @@ export class SidebarFilterTogglePrefService {
   private savePreference(value: boolean): void {
     try {
       this.localStorageService.set(this.STORAGE_KEY, value);
-    } catch (e) {
+    } catch {
       this.messageService.add({
         severity: 'error',
         summary: this.t.translate('book.filterPref.toast.saveFailedSummary'),
@@ -53,8 +55,7 @@ export class SidebarFilterTogglePrefService {
   }
 
   private loadFromStorage(): void {
-    const isNarrow = window.innerWidth <= 768;
-    if (isNarrow) {
+    if (this.compact.matches) {
       this.showFilterSubject.next(false);
     } else {
       const saved = this.localStorageService.get<boolean>(this.STORAGE_KEY);

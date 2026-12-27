@@ -12,36 +12,38 @@
 
     <div class="section-body">
       <div class="setting-item">
-        <div class="setting-header-standalone">
-          <label class="setting-label">{{ t('defaultPreferences') }}</label>
+        <div>
+          <span class="setting-label" id="default-view">{{ t('defaultPreferences') }}</span>
+          <p class="setting-description">{{ t('defaultPreferencesDesc') }}</p>
         </div>
-        <p class="setting-description">{{ t('defaultPreferencesDesc') }}</p>
-        <div class="setting-options">
-          <div class="select-group">
-            <p-select size="small" [options]="viewModeOptions" [(ngModel)]="selectedView"
-                      optionLabel="label" optionValue="value"
-                      [placeholder]="t('tableViewMode')" appendTo="body"></p-select>
-          </div>
-        </div>
-
-        <div class="multi-sort-editor">
-          <label class="multi-sort-label">{{ t('sortOrderLabel') }}</label>
-          <app-multi-sort-popover
-            [sortCriteria]="globalSortAsOptions"
-            [availableSortOptions]="allSortAsOptions"
-            (criteriaChange)="onGlobalSortCriteriaChange($event)">
-          </app-multi-sort-popover>
+        <div class="view-options" role="group" aria-labelledby="default-view">
+          @for (view of viewModeOptions; track view.value) {
+            <button type="button" class="option-button"
+                    [class.selected]="selectedView === view.value"
+                    [attr.aria-pressed]="selectedView === view.value"
+                    (click)="selectedView = view.value === 'GRID' ? 'GRID' : 'TABLE'">
+              <i class="pi" [class]="view.value === 'GRID' ? 'pi-th-large' : 'pi-table'" aria-hidden="true"></i>
+              {{ view.label }}
+            </button>
+          }
         </div>
       </div>
 
-      <div class="setting-item">
-        <div class="setting-header-standalone">
-          <label class="setting-label">{{ t('visibleSortFields') }}</label>
+      <div class="setting-item sort-row">
+        <span class="setting-label">{{ t('sortOrderLabel') }}</span>
+        <app-multi-sort-popover class="multi-sort-editor"
+          [sortCriteria]="globalSortAsOptions"
+          [availableSortOptions]="allSortAsOptions"
+          (criteriaChange)="onGlobalSortCriteriaChange($event)">
+        </app-multi-sort-popover>
+      </div>
+
+      <div class="setting-item sort-row">
+        <div>
+          <span class="setting-label">{{ t('visibleSortFields') }}</span>
+          <p class="setting-description">{{ t('visibleSortFieldsDesc') }}</p>
+          <span class="sort-field-count" aria-live="polite">{{ sortFieldSelectionCountText }}</span>
         </div>
-        <p class="setting-description">
-          {{ t('visibleSortFieldsDesc') }}
-          <span class="sort-field-count">({{ sortFieldSelectionCountText }})</span>
-        </p>
         <div class="sort-field-order-editor">
           <div
             #sortFieldList
@@ -52,7 +54,7 @@
             @for (f of visibleSortFields; track f; let i = $index) {
               <div class="sort-field-order-row" cdkDrag>
                 <div class="sort-field-drag-handle" cdkDragHandle>
-                  <i class="pi pi-bars"></i>
+                  <i class="pi pi-grip-vertical" aria-hidden="true"></i>
                 </div>
                 <span class="sort-field-rank">{{ i + 1 }}.</span>
                 <span class="sort-field-label">{{ getSortFieldLabel(f) }}</span>
@@ -61,6 +63,7 @@
                   class="remove-sort-field-btn"
                   (click)="removeSortField(i)"
                   [disabled]="visibleSortFields.length <= minSortFields"
+                  [attr.aria-label]="t('remove') + ' ' + getSortFieldLabel(f)"
                   [pTooltip]="t('remove')"
                   tooltipPosition="top">
                   <i class="pi pi-times"></i>
@@ -77,7 +80,7 @@
                 optionLabel="label"
                 optionValue="value"
                 [placeholder]="t('addSortField')"
-                [style]="{ width: '200px' }"
+                [ariaLabel]="t('addSortField')"
                 appendTo="body"
                 (onChange)="addSortField()">
               </p-select>
@@ -86,6 +89,7 @@
               type="button"
               class="reset-sort-fields-btn"
               (click)="resetSortFieldsToDefaults()"
+              [attr.aria-label]="t('resetToDefaults')"
               [pTooltip]="t('resetToDefaults')"
               tooltipPosition="top">
               <i class="pi pi-refresh"></i>
@@ -95,21 +99,19 @@
       </div>
 
       <div class="setting-item">
-        <div class="setting-header">
-          <p-toggleswitch [(ngModel)]="autoSaveMetadata"></p-toggleswitch>
-          <label class="setting-label">{{ t('autoSave') }}</label>
+        <div>
+          <label class="setting-label" for="auto-save-metadata">{{ t('autoSave') }}</label>
+          <p class="setting-description">{{ t('autoSaveDesc') }}</p>
         </div>
-        <p class="setting-description">{{ t('autoSaveDesc') }}</p>
+        <p-toggleswitch inputId="auto-save-metadata" [(ngModel)]="autoSaveMetadata"></p-toggleswitch>
       </div>
 
       <div class="setting-item">
-        <div class="setting-header-standalone">
-          <label class="setting-label">{{ t('overrideManagement') }}</label>
+        <div>
+          <span class="setting-label">{{ t('overrideManagement') }}</span>
+          <p class="setting-description">{{ t('overrideManagementDesc') }}</p>
         </div>
-        <p class="setting-description">{{ t('overrideManagementDesc') }}</p>
-        <div class="setting-options">
-          <p-button [label]="t('addOverride')" outlined size="small" (onClick)="addOverride()" icon="pi pi-plus" [disabled]="availableLibraries.length === 0"></p-button>
-        </div>
+        <p-button [label]="t('addOverride')" outlined size="small" (onClick)="addOverride()" icon="pi pi-plus" [disabled]="!nextOverride"></p-button>
       </div>
 
       @if (overrides.length > 0) {
@@ -127,15 +129,16 @@
             <ng-template pTemplate="body" let-override let-rowIndex="rowIndex">
               <tr>
                 <td>
-                  <p-select size="small" [options]="entityTypeOptions" [(ngModel)]="override.entityType"
-                            optionLabel="label" optionValue="value"
+                  <p-select size="small" [options]="getOverrideTypes(rowIndex)" [ngModel]="override.entityType"
+                            (ngModelChange)="changeOverrideType(rowIndex, $event)" [ariaLabel]="t('tableType')"
+                            optionLabel="label" optionValue="value" optionDisabled="disabled"
                             [style]="{'width': '100%'}" appendTo="body"></p-select>
                 </td>
                 <td>
                   @if (override.entityType) {
                     <p-select size="small"
-                              [options]="getAvailableEntities(rowIndex, override.entityType)"
-                              [(ngModel)]="override.library"
+                              [options]="getAvailableEntities(override.entityType, rowIndex)"
+                              [(ngModel)]="override.entityId" [ariaLabel]="t('tableName')"
                               optionLabel="label" optionValue="value"
                               [style]="{'width': '100%'}" appendTo="body"></p-select>
                   }
@@ -157,12 +160,12 @@
                   </p-popover>
                 </td>
                 <td>
-                  <p-select size="small" [options]="viewModeOptions" [(ngModel)]="override.view"
+                  <p-select size="small" [options]="viewModeOptions" [(ngModel)]="override.view" [ariaLabel]="t('tableViewMode')"
                             optionLabel="label" optionValue="value"
                             [style]="{'width': '100%'}" appendTo="body"></p-select>
                 </td>
                 <td style="text-align: center;">
-                  <p-button icon="pi pi-trash" severity="danger" size="small" [outlined]="true"
+                  <p-button icon="pi pi-trash" severity="danger" size="small" [outlined]="true" [ariaLabel]="t('removeOverride')"
                             (onClick)="removeOverride(rowIndex)" [pTooltip]="t('removeOverride')" tooltipPosition="left"></p-button>
                 </td>
               </tr>
@@ -172,7 +175,7 @@
       }
 
       <div class="setting-actions">
-        <p-button [label]="t('saveSettings')" icon="pi pi-save" outlined severity="success" (onClick)="saveSettings()"></p-button>
+        <p-button [label]="t('saveSettings')" icon="pi pi-save" (onClick)="saveSettings()"></p-button>
       </div>
     </div>
   </div>

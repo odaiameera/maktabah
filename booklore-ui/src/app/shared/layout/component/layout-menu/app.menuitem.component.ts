@@ -1,10 +1,10 @@
-import {Component, ElementRef, HostBinding, Input, OnDestroy, OnInit, ViewChild} from '@angular/core';
-import {NavigationEnd, Router, RouterLink} from '@angular/router';
+import {Component, HostBinding, inject, Input, OnChanges, OnDestroy, OnInit} from '@angular/core';
+import {NavigationEnd, Router, UrlTree} from '@angular/router';
 import {animate, state, style, transition, trigger} from '@angular/animations';
 import {Subscription} from 'rxjs';
 import {filter} from 'rxjs/operators';
 import {MenuService} from './service/app.menu.service';
-import {AsyncPipe, NgClass} from '@angular/common';
+import {AsyncPipe, Location, NgClass} from '@angular/common';
 import {Ripple} from 'primeng/ripple';
 import {Button} from 'primeng/button';
 import {Menu} from 'primeng/menu';
@@ -13,7 +13,6 @@ import {DialogLauncherService} from '../../../services/dialog-launcher.service';
 import {BookDialogHelperService} from '../../../../features/book/components/book-browser/book-dialog-helper.service';
 import {IconDisplayComponent} from '../../../components/icon-display/icon-display.component';
 import {Tooltip} from 'primeng/tooltip';
-import {MenuItem} from 'primeng/api';
 import {IconSelection} from '../../../service/icon-picker.service';
 import {TranslocoPipe} from '@jsverse/transloco';
 
@@ -22,7 +21,6 @@ import {TranslocoPipe} from '@jsverse/transloco';
   templateUrl: './app.menuitem.component.html',
   styleUrls: ['./app.menuitem.component.scss'],
   imports: [
-    RouterLink,
     NgClass,
     Ripple,
     AsyncPipe,
@@ -44,13 +42,16 @@ import {TranslocoPipe} from '@jsverse/transloco';
     ])
   ]
 })
-export class AppMenuitemComponent implements OnInit, OnDestroy {
+export class AppMenuitemComponent implements OnInit, OnChanges, OnDestroy {
   @Input() item: any;
   @Input() index!: number;
   @Input() @HostBinding('class.layout-root-menuitem') root!: boolean;
   @Input() parentKey!: string;
   @Input() menuKey!: string;
-  @ViewChild('linkRef') linkRef!: ElementRef<HTMLAnchorElement>;
+  private readonly location = inject(Location);
+  private destination?: UrlTree;
+  protected href?: string;
+  protected icon: IconSelection | null = null;
 
   hovered = false;
   active = false;
@@ -107,6 +108,14 @@ export class AppMenuitemComponent implements OnInit, OnDestroy {
       });
   }
 
+  ngOnChanges() {
+    this.icon = this.getIconSelection();
+    if (this.item.routerLink) {
+      this.destination = this.router.createUrlTree(this.item.routerLink, this.item);
+      this.href = this.location.prepareExternalUrl(this.router.serializeUrl(this.destination));
+    }
+  }
+
   ngOnInit() {
     const rootKey = this.menuKey ? this.menuKey + '-' : '';
     this.key = this.parentKey ? this.parentKey + '-' + this.index : rootKey + String(this.index);
@@ -147,11 +156,15 @@ export class AppMenuitemComponent implements OnInit, OnDestroy {
     }
   }
 
-  itemClick(event: Event) {
+  itemClick(event: MouseEvent) {
     if (this.item.disabled) {
       event.preventDefault();
       return;
     }
+    // Let the browser handle modified clicks and links targeting other windows.
+    if (!this.destination || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
+      (this.item.target && this.item.target !== '_self')) return;
+    event.preventDefault();
     if (this.item.command) {
       this.item.command({originalEvent: event, item: this.item});
     }
@@ -161,6 +174,8 @@ export class AppMenuitemComponent implements OnInit, OnDestroy {
       this.active = true;
     }
     this.menuService.onMenuStateChange({key: this.key});
+    const {skipLocationChange, replaceUrl, state} = this.item;
+    this.menuService.navigationRequested.next({url: this.destination, extras: {skipLocationChange, replaceUrl, state}});
   }
 
   openDialog(item: any) {
@@ -175,20 +190,18 @@ export class AppMenuitemComponent implements OnInit, OnDestroy {
     }
   }
 
-  triggerLink() {
-    if (this.item.routerLink && !this.item.items && this.linkRef) {
-      this.linkRef.nativeElement.click();
-    }
-  }
-
   formatCount(count: number | null | undefined): string {
     if (count == null) return '0';
     if (count >= 1000) return Math.floor(count / 1000) + 'K';
     return count.toString();
   }
 
-  getIconSelection(): IconSelection | null {
-    if (!this.item.icon) return null;
+  getIconSelection(): IconSelection {
+    if (!this.item.icon) {
+      const value = this.item.type === 'Library' ? 'pi-folder'
+        : this.item.type === 'magicShelfItem' ? 'pi-sparkles' : 'pi-bookmark';
+      return {type: 'PRIME_NG', value};
+    }
 
     return {
       type: this.item.iconType || 'PRIME_NG',

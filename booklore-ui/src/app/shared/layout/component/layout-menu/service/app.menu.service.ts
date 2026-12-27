@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import {NavigationBehaviorOptions, UrlTree} from '@angular/router';
 import { Subject } from 'rxjs';
 import { MenuChangeEvent } from '../../../api/menuchangeevent';
 
@@ -6,6 +7,7 @@ import { MenuChangeEvent } from '../../../api/menuchangeevent';
     providedIn: 'root'
 })
 export class MenuService {
+    readonly navigationRequested = new Subject<{url: UrlTree, extras: NavigationBehaviorOptions}>();
 
     private menuSource = new Subject<MenuChangeEvent>();
     private resetSource = new Subject();

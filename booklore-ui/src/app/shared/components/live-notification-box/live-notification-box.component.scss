@@ -32,4 +32,10 @@
   font-weight: 400;
   color: #e4e4e7;
   margin: 0;
+
+  &:only-child {
+    padding-block: 0.25rem;
+    color: inherit;
+    text-align: center;
+  }
 }

@@ -75,11 +75,21 @@
   justify-content: center;
   width: 100%;
   height: 100%;
-  color: #64748b;
-  background: color-mix(in srgb, var(--p-surface-800), transparent 20%);
-
-  i {
-    font-size: 3rem;
+  background: #dce5d8;
+  color: #345940;
+  &[data-tone="1"] { background: #eee1cb; color: #704d31; }
+  &[data-tone="2"] { background: #dde4ee; color: #384964; }
+  &[data-tone="3"] { background: #ecdad3; color: #884a3a; }
+  container-type: inline-size;
+  span {
+    display: grid;
+    place-items: center;
+    font: italic 28cqw Georgia, serif;
+    letter-spacing: -.08em;
+    width: 70%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
   }
 }
 
@@ -163,4 +173,10 @@
 .author-card.selected .select-checkbox {
   opacity: 1;
   visibility: visible;
+}
+
+.author-photo-placeholder ~ .card-overlay {
+  background: #172f27;
+  padding: 9px;
+  .author-name { font: 500 14px 'Segoe UI', sans-serif; text-shadow: none; }
 }

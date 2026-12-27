@@ -90,7 +90,7 @@
     "selectDirectoriesBtn": "Select Directories"
   },
   "liveNotification": {
-    "defaultMessage": "No recent notifications..."
+    "defaultMessage": "No New Notifications"
   },
   "supportDialog": {
     "title": "Support BookLore",
@@ -136,8 +136,8 @@
     "saveErrorDetail": "There was an error saving the settings."
   },
   "setup": {
-    "title": "Welcome to Booklore",
-    "subtitle": "Setup your initial admin account to get started",
+    "title": "Welcome to Maktabah",
+    "subtitle": "Create your first administrator account.",
     "usernameLabel": "Username",
     "usernamePlaceholder": "Choose a username",
     "fullNameLabel": "Full Name",

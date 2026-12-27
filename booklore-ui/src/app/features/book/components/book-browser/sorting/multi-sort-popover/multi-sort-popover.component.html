@@ -12,7 +12,7 @@
     @for (criterion of sortCriteria; track criterion.field; let i = $index) {
       <div class="sort-criterion" cdkDrag>
         <div class="criterion-drag-handle" cdkDragHandle>
-          <i class="pi pi-bars"></i>
+          <i class="pi pi-grip-vertical"></i>
         </div>
         <span class="criterion-rank">{{ i + 1 }}.</span>
         <span class="criterion-label">{{ criterion.label }}</span>

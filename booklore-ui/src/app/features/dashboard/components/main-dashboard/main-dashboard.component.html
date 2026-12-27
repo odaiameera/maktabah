@@ -11,62 +11,75 @@
         </p-progressSpinner>
       </div>
     }
-    @if ((bookState$ | async)?.loaded === true) {
-      <div class="dashboard">
-        <div class="dashboard-inner">
-          @if (isLibrariesEmpty$ | async) {
-            <div class="dashboard-no-library">
-              @if ((userService.userState$ | async)?.user?.permissions; as permissions) {
-                <div>
-                  @if (permissions.admin || permissions.canManageLibrary) {
-                    <div>
-                      <h1 class="no-library-header">
-                        {{ t('welcomeTitle') }}<br>
-                        {{ t('welcomeSubtitle') }}
-                      </h1>
-                      <p class="welcome-description">
-                        {{ t('welcomeDescription') }}
-                      </p>
-                      <p-button
-                        [label]="t('createLibrary')"
-                        icon="pi pi-plus"
-                        class="p-button-rounded p-button-outlined"
-                        (click)="createNewLibrary()">
-                      </p-button>
-                    </div>
-                  }
-                </div>
-              }
-            </div>
-          } @else {
-            <div class="dashboard-settings-button">
-              <p-button
-                icon="pi pi-cog"
-                severity="info"
-                rounded
-                text
-                [pTooltip]="t('customizeDashboard')"
-                tooltipPosition="left"
-                (click)="openDashboardSettings()">
-              </p-button>
-            </div>
 
+    @if (bookState$ | async; as state) {
+      @if (state.loaded) {
+        <main class="dashboard">
+          <header class="page-heading">
+            <h1>{{ t('library') }}</h1>
+            <button type="button" class="customize" [attr.aria-label]="t('customizeDashboard')"
+                    [pTooltip]="t('customizeDashboard')" tooltipPosition="bottom" (click)="openDashboardSettings()">
+              <i class="pi pi-sliders-h"></i><span>{{ t('customize') }}</span>
+            </button>
+          </header>
+          @if (!state.books?.length) {
+            <section class="welcome">
+              <h2>{{ state.error ? t('loadError') : t('empty') }}</h2>
+              @if (isLibrariesEmpty$ | async) {
+                @if ((userService.userState$ | async)?.user?.permissions; as permissions) {
+                  @if (permissions.admin || permissions.canManageLibrary) {
+                    <p>{{ t('welcomeDescription') }}</p>
+                    <p-button [label]="t('createLibrary')" icon="pi pi-plus" (click)="createNewLibrary()" />
+                  }
+                }
+              }
+            </section>
+          } @else {
             @if (dashboardConfig$ | async; as config) {
-              @for (scroller of config.scrollers; track scroller.id) {
+              @for (scroller of config.scrollers; track scroller.id; let i = $index) {
                 @if (scroller.enabled) {
                   <app-dashboard-scroller
+                    [style.order]="i * 2 + 1"
                     [bookListType]="scroller.type"
                     [title]="scroller.title"
                     [isMagicShelf]="scroller.type === ScrollerType.MAGIC_SHELF"
                     [useSquareCovers]="scroller.type === ScrollerType.LAST_LISTENED"
-                    [books]="getBooksForScroller(scroller) | async">
-                  </app-dashboard-scroller>
+                    [books]="getBooksForScroller(scroller) | async" />
                 }
               }
             }
+            @if (shelves$ | async; as shelves) {
+              <section class="shelves" [style.order]="shelfOrder$ | async">
+                <header>
+                  <h2>{{ t('shelves') }}</h2>
+                  <button type="button" class="new-shelf" (click)="shelfDialogs.openShelfCreatorDialog()">
+                    <i class="pi pi-plus"></i>{{ t('newShelf') }}
+                  </button>
+                </header>
+                <div class="collections">
+                  @for (shelf of shelves; track shelf.id) {
+                    <a class="collection" [routerLink]="['/shelf', shelf.id, 'books']">
+                      <div class="shelf-copy">
+                        <strong>{{ shelf.name }}</strong>
+                        <span>{{ t(shelf.count === 1 ? 'oneBook' : 'books', {count: shelf.count}) }}</span>
+                      </div>
+                      <div class="stack">
+                        @for (cover of shelf.covers; track $index) {
+                          <img [src]="cover" alt="" loading="lazy">
+                        } @empty {
+                          <i class="pi pi-book"></i>
+                        }
+                      </div>
+                    </a>
+                  } @empty {
+                    <button class="collection" (click)="shelfDialogs.openShelfCreatorDialog()">{{ t('firstShelf') }}</button>
+                  }
+                </div>
+              </section>
+            }
           }
-        </div>
-      </div>
+        </main>
+      }
     }
   </div>
 </ng-container>

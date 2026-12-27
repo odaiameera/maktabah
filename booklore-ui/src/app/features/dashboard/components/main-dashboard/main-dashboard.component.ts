@@ -1,7 +1,11 @@
-import {Component, inject, OnInit} from '@angular/core';
-import {DynamicDialogRef} from 'primeng/dynamicdialog';
+import {Component, DestroyRef, inject, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {RouterLink} from '@angular/router';
+import {ShelfService} from '../../../book/service/shelf.service';
+import {BookDialogHelperService} from '../../../book/components/book-browser/book-dialog-helper.service';
+import {UrlHelperService} from '../../../../shared/service/url-helper.service';
 import {LibraryService} from '../../../book/service/library.service';
-import {Observable} from 'rxjs';
+import {combineLatest, Observable} from 'rxjs';
 import {map, shareReplay, switchMap} from 'rxjs/operators';
 import {Button} from 'primeng/button';
 import {AsyncPipe} from '@angular/common';
@@ -14,7 +18,7 @@ import {ProgressSpinner} from 'primeng/progressspinner';
 import {TooltipModule} from 'primeng/tooltip';
 import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
 import {DashboardConfigService} from '../../services/dashboard-config.service';
-import {ScrollerConfig, ScrollerType} from '../../models/dashboard-config.model';
+import {DEFAULT_MAX_ITEMS, ScrollerConfig, ScrollerType} from '../../models/dashboard-config.model';
 import {MagicShelfService} from '../../../magic-shelf/service/magic-shelf.service';
 import {BookRuleEvaluatorService} from '../../../magic-shelf/service/book-rule-evaluator.service';
 import {GroupRule} from '../../../magic-shelf/component/magic-shelf-component';
@@ -23,7 +27,6 @@ import {SortService} from '../../../book/service/sort.service';
 import {PageTitleService} from "../../../../shared/service/page-title.service";
 import {SortDirection, SortOption} from '../../../book/model/sort.model';
 
-const DEFAULT_MAX_ITEMS = 20;
 
 @Component({
   selector: 'app-main-dashboard',
@@ -31,6 +34,7 @@ const DEFAULT_MAX_ITEMS = 20;
   styleUrls: ['./main-dashboard.component.scss'],
   imports: [
     Button,
+    RouterLink,
     DashboardScrollerComponent,
     AsyncPipe,
     ProgressSpinner,
@@ -41,6 +45,7 @@ const DEFAULT_MAX_ITEMS = 20;
 })
 export class MainDashboardComponent implements OnInit {
 
+  private readonly destroyRef = inject(DestroyRef);
   private bookService = inject(BookService);
   private dialogLauncher = inject(DialogLauncherService);
   protected userService = inject(UserService);
@@ -54,6 +59,33 @@ export class MainDashboardComponent implements OnInit {
   bookState$ = this.bookService.bookState$;
   dashboardConfig$ = this.dashboardConfigService.config$;
 
+  readonly shelfOrder$ = this.dashboardConfig$.pipe(map(config => {
+    const reading = config.scrollers.findIndex(row => row.enabled && row.type === ScrollerType.LAST_READ);
+    return 2 * (reading + 1);
+  }));
+
+  protected readonly shelfDialogs = inject(BookDialogHelperService);
+  private readonly urls = inject(UrlHelperService);
+  readonly shelves$ = combineLatest([inject(ShelfService).shelfState$, this.bookState$]).pipe(
+    map(([state, library]) => {
+      const shelves = (state.shelves ?? []).map(shelf => ({
+        ...shelf, count: 0, covers: [] as string[]
+      }));
+      const byId = new Map(shelves.map(shelf => [shelf.id, shelf]));
+      for (const book of library.books ?? []) {
+        for (const ref of book.shelves ?? []) {
+          const shelf = byId.get(ref.id);
+          if (!shelf) continue;
+          shelf.count++;
+          if (shelf.covers.length < 3) {
+            shelf.covers.push(this.urls.getThumbnailUrl(book.id, book.metadata?.coverUpdatedOn));
+          }
+        }
+      }
+      return shelves;
+    })
+  );
+
   private scrollerBooksCache = new Map<string, Observable<Book[]>>();
 
   isLibrariesEmpty$: Observable<boolean> = inject(LibraryService).libraryState$.pipe(
@@ -65,16 +97,16 @@ export class MainDashboardComponent implements OnInit {
   ngOnInit(): void {
     this.pageTitle.setPageTitle(this.t.translate('dashboard.main.pageTitle'));
 
-    this.dashboardConfig$.subscribe(() => {
+    this.dashboardConfig$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.scrollerBooksCache.clear();
     });
 
-    this.magicShelfService.shelvesState$.subscribe(() => {
+    this.magicShelfService.shelvesState$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.scrollerBooksCache.clear();
     });
   }
 
-  private getLastReadBooks(maxItems: number, sortBy?: string): Observable<Book[]> {
+  private getLastReadBooks(maxItems: number): Observable<Book[]> {
     return this.bookService.bookState$.pipe(
       map((state: BookState) => {
         let books = (state.books || []).filter(book =>
@@ -114,7 +146,7 @@ export class MainDashboardComponent implements OnInit {
     return !!(book.epubProgress || book.pdfProgress || book.cbxProgress || book.koreaderProgress || book.koboProgress);
   }
 
-  private getLatestAddedBooks(maxItems: number, sortBy?: string): Observable<Book[]> {
+  private getLatestAddedBooks(maxItems: number): Observable<Book[]> {
     return this.bookService.bookState$.pipe(
       map((state: BookState) => {
         let books = (state.books || []).filter(book => book.addedOn);
@@ -130,7 +162,7 @@ export class MainDashboardComponent implements OnInit {
     );
   }
 
-  private getRandomBooks(maxItems: number, sortBy?: string): Observable<Book[]> {
+  private getRandomBooks(maxItems: number): Observable<Book[]> {
     return this.bookService.bookState$.pipe(
       map((state: BookState) => {
         const excludedStatuses = new Set<ReadStatus>([
@@ -151,7 +183,7 @@ export class MainDashboardComponent implements OnInit {
     );
   }
 
-  private getMagicShelfBooks(shelfId: number, maxItems?: number, sortBy?: string): Observable<Book[]> {
+  private getMagicShelfBooks(shelfId: number, maxItems?: number): Observable<Book[]> {
     return this.magicShelfService.getShelf(shelfId).pipe(
       switchMap((shelf) => {
         if (!shelf) return this.bookService.bookState$.pipe(map(() => []));
@@ -210,7 +242,7 @@ export class MainDashboardComponent implements OnInit {
           books$ = this.bookService.bookState$.pipe(map(() => []));
       }
 
-      this.scrollerBooksCache.set(config.id, books$.pipe(shareReplay(1)));
+      this.scrollerBooksCache.set(config.id, books$.pipe(shareReplay({bufferSize: 1, refCount: true})));
     }
 
     return this.scrollerBooksCache.get(config.id)!;

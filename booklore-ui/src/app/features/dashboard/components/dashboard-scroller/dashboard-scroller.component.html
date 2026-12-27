@@ -1,49 +1,52 @@
 <ng-container *transloco="let t; prefix: 'dashboard.scroller'">
-  <div class="dashboard-scroller-container">
-    <h2 class="dashboard-scroller-title">
-      {{ title | transloco }}
-      @if (isMagicShelf) {
-        <i class="pi pi-sparkles magic-shelf-icon"></i>
-      }
-    </h2>
-
-    @if (!books || books.length === 0) {
-      <div class="dashboard-scroller-no-books">
-        <div class="empty-state-icon">
-          <i class="pi pi-book"></i>
+  @if (books && books.length) {
+    @if (bookListType === reading) {
+      @let book = books[index % books.length];
+      @let name = book.metadata?.title || book.primaryFile?.fileName;
+      <section class="feature" [attr.aria-label]="title | transloco">
+        <a class="jacket" [routerLink]="['/book',book.id]" [attr.aria-label]="name">
+          <img [src]="cover(book)" alt="" fetchpriority="high">
+        </a>
+        <div class="summary" aria-live="polite">
+          <div class="eyebrow"><i class="pi pi-bookmark"></i>{{ title | transloco }}</div>
+          <h2><a [routerLink]="['/book',book.id]" [title]="name">{{ name }}</a></h2>
+          <div class="author">{{ book.metadata?.authors?.join(', ') }}</div>
+          <div class="progress">
+            <div class="track"><div [style.width.%]="progress(book)"></div></div>
+            {{ progress(book) }}%
+          </div>
+          <button type="button" class="resume" (click)="resume(book)">
+            <i class="pi pi-book"></i>{{ t('resume') }}
+          </button>
         </div>
-        <p>{{ t('noBooksFound') }}</p>
-      </div>
-    }
-
-    @if (books) {
-      <div class="dashboard-scroller-infinite"
-        infiniteScroll
-        [infiniteScrollDistance]="2"
-        [infiniteScrollThrottle]="50"
-        #scrollContainer
-        [horizontal]="true">
-        @for (book of books; track book.id) {
-          <div class="dashboard-scroller-card" [ngClass]="{'menu-open': openMenuBookId === book.id, 'square-card': useSquareCovers}">
-            <app-book-card
-              [book]="book"
-              [isCheckboxEnabled]="false"
-              [forceEbookMode]="forceEbookMode"
-              (menuToggled)="handleMenuToggle(book.id, $event)"
-              [overlayPreferenceService]="bookCardOverlayPreferenceService"
-            ></app-book-card>
+        @if (books.length > 1) {
+          <div class="pager">
+            <button type="button" [attr.aria-label]="t('previous')" (click)="cycle(-1, books.length)"><i class="pi pi-chevron-left"></i></button>
+            <span>{{ index % books.length + 1 }} / {{ books.length }}</span>
+            <button type="button" [attr.aria-label]="t('next')" (click)="cycle(1, books.length)"><i class="pi pi-chevron-right"></i></button>
           </div>
         }
-      </div>
-    }
-
-    @if (books === null) {
-      <div class="dashboard-scroller-error">
-        <div class="error-icon">
-          <i class="pi pi-exclamation-triangle"></i>
+      </section>
+    } @else {
+      <section>
+        <header>
+          <h2>{{ isMagicShelf ? title : (title | transloco) }}</h2>
+          @if (!atStart || !atEnd) {
+            <button type="button" [disabled]="atStart" [attr.aria-label]="t('previous')" (click)="scroll(row,-1)"><i class="pi pi-chevron-left"></i></button>
+            <button type="button" [disabled]="atEnd" [attr.aria-label]="t('next')" (click)="scroll(row,1)"><i class="pi pi-chevron-right"></i></button>
+          }
+        </header>
+        <div class="row" #row (scroll)="updateArrows(row)">
+          <div class="titles">
+            @for (book of books; track book.id) {
+              <div class="volume" [class.audio]="useSquareCovers">
+                <app-book-card [book]="book" [isCheckboxEnabled]="false" [overlayPreferenceService]="overlays" />
+                <div class="byline">{{ book.metadata?.authors?.join(', ') }}</div>
+              </div>
+            }
+          </div>
         </div>
-        <p>{{ t('loadError') }}</p>
-      </div>
+      </section>
     }
-  </div>
+  }
 </ng-container>

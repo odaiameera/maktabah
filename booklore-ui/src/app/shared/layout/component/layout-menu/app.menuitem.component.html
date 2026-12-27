@@ -32,23 +32,16 @@
     <div
       class="menu-item-container"
       [class.active-route-container]="isRouteActive"
-      (click)="triggerLink()"
     >
       @if ((item.routerLink && !item.items)) {
         <a
-          #link
           (click)="itemClick($event)"
           [ngClass]="item.class"
           class="menu-item-link"
           [class.active-route]="isRouteActive"
-          [routerLink]="item.routerLink"
-          [fragment]="item.fragment"
-          [queryParamsHandling]="item.queryParamsHandling"
-          [preserveFragment]="item.preserveFragment"
-          [skipLocationChange]="item.skipLocationChange"
-          [replaceUrl]="item.replaceUrl"
-          [state]="item.state"
-          [queryParams]="item.queryParams"
+          [attr.aria-label]="item.label"
+          [attr.aria-current]="isRouteActive ? 'page' : null"
+          [href]="href"
           [attr.target]="item.target"
           tabindex="0"
           pRipple
@@ -61,7 +54,7 @@
             ></span>
           }
           <app-icon-display
-            [icon]="getIconSelection()"
+            [icon]="icon"
             iconClass="layout-menuitem-icon"
             size="18px"
             [displayEmpty]="true"
@@ -87,7 +80,7 @@
           class="entity-menu-button"
         ></p-button>
       }
-      <p-menu #entitymenu [model]="item.menu" [popup]="true" appendTo="body"></p-menu>
+      <p-menu #entitymenu [model]="item.menu" [popup]="true" appendTo="body" styleClass="sidebar-popup"></p-menu>
     }
 
         @if (item.type === 'Library' && (!admin && !canManipulateLibrary) || item.type === 'All Books' || item.type === 'Series' || item.type === 'Authors' || item.label === 'Unshelved' || item.label === 'Kobo') {

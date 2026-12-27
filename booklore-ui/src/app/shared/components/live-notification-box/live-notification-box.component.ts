@@ -1,7 +1,6 @@
 import {Component, inject, OnDestroy} from '@angular/core';
 import {NotificationEventService} from '../../websocket/notification-event.service';
 import {LogNotification} from '../../websocket/model/log-notification.model';
-import {Tag} from 'primeng/tag';
 import {TranslocoService} from '@jsverse/transloco';
 import {Subject} from 'rxjs';
 import {takeUntil} from 'rxjs/operators';
@@ -24,7 +23,7 @@ export class LiveNotificationBoxComponent implements OnDestroy {
   private readonly t = inject(TranslocoService);
   private readonly destroy$ = new Subject<void>();
   latestNotification: LogNotification = {message: this.t.translate('shared.liveNotification.defaultMessage')};
-  private hasReceivedNotification = false;
+  protected hasReceivedNotification = false;
 
   private notificationService = inject(NotificationEventService);
 

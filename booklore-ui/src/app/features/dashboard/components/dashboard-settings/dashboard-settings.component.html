@@ -1,156 +1,95 @@
 <ng-container *transloco="let t; prefix: 'dashboard.settings'">
-  <div class="dashboard-settings">
-    <div class="panel-header">
-      <div class="header-icon-wrapper">
-        <i class="pi pi-sliders-h header-icon"></i>
-      </div>
-      <div class="header-text">
-        <h2 class="panel-title">{{ t('title') }}</h2>
-        <p class="panel-description">{{ t('description') }}</p>
-      </div>
-      <p-button
-        icon="pi pi-times"
-        [text]="true"
-        [rounded]="true"
-        severity="secondary"
-        (onClick)="cancel()"
-        class="close-button"
-      />
+  <header>
+    <div>
+      <h2 id="dashboard-editor-title">{{ t('title') }}</h2>
+      <p>{{ t('description') }}</p>
     </div>
+    <button class="close" [attr.aria-label]="'common.close' | transloco" (click)="cancel()">
+      <i class="pi pi-times" aria-hidden="true"></i>
+    </button>
+  </header>
 
-    <div class="scrollers-container">
-      @for (scroller of config.scrollers; track scroller.id; let i = $index) {
-        <div class="scroller-item">
-          <div class="scroller-content">
-            <div class="scroller-controls-left">
-              <p-checkbox [(ngModel)]="scroller.enabled" [binary]="true"></p-checkbox>
-            </div>
+  <div #sectionList class="sections" cdkDropList (cdkDropListDropped)="move($event.previousIndex, $event.currentIndex)">
+    @for (section of config.scrollers; track section.id; let i = $index) {
+      @let expanded = expandedId === section.id;
+      @let name = (section.type === 'magicShelf' && shelfName(section)) || t('scrollerTypes.' + section.type);
+      <section cdkDrag cdkDragLockAxis="y" cdkDragPreviewContainer="parent"
+               [class.is-disabled]="!section.enabled" [class.is-expanded]="expanded">
+        <div class="summary">
+          <button class="handle" cdkDragHandle (keydown)="moveByKey($event, i)"
+                  [title]="t('reorder', {name})" [attr.aria-label]="t('reorder', {name})">
+            <i class="pi pi-grip-vertical" aria-hidden="true"></i>
+          </button>
+          <button class="section-title" [attr.aria-expanded]="expanded" [attr.aria-controls]="'details-' + section.id"
+                  (click)="toggleSection(section.id)">
+            <span class="symbol"><i class="pi" [class]="icons[section.type]" aria-hidden="true"></i></span>
+            <span class="name">{{ name }}</span>
+            <span class="limit">{{ t('limit', {count: section.maxItems}) }}</span>
+            <i class="pi pi-chevron-down" aria-hidden="true"></i>
+          </button>
+          <button class="visibility" role="switch" [attr.aria-checked]="section.enabled"
+                  [attr.aria-label]="t('show', {name})" (click)="section.enabled = !section.enabled"></button>
+        </div>
 
-            <div class="scroller-fields">
-              <div class="scroller-field" [class.expanded]="scroller.type !== 'magicShelf'">
-                <label>{{ t('type') }}</label>
-                <p-select
-                  fluid
-                  [options]="availableScrollerTypes"
-                  [(ngModel)]="scroller.type"
-                  (onChange)="onScrollerTypeChange(scroller)"
-                  [placeholder]="t('selectType')"
-                  appendTo="body">
-                </p-select>
-              </div>
-
-              @if (scroller.type === 'magicShelf') {
-                <div class="scroller-field">
-                  <label>{{ t('magicShelf') }}</label>
-                  <p-select
-                    fluid
-                    [options]="(magicShelves$ | async)!"
-                    [(ngModel)]="scroller.magicShelfId"
-                    [placeholder]="t('selectMagicShelf')"
-                    appendTo="body">
-                  </p-select>
-                </div>
-
-                <div class="scroller-field">
-                  <label>{{ t('sortField') }}</label>
-                  <p-select
-                    fluid
-                    [options]="sortFieldOptions"
-                    [(ngModel)]="scroller.sortField"
-                    [placeholder]="t('selectField')"
-                    appendTo="body">
-                  </p-select>
-                </div>
-
-                <div class="scroller-field">
-                  <label>{{ t('direction') }}</label>
-                  <p-select
-                    fluid
-                    [options]="sortDirectionOptions"
-                    [(ngModel)]="scroller.sortDirection"
-                    [placeholder]="t('selectDirection')"
-                    appendTo="body">
-                  </p-select>
-                </div>
-              }
-            </div>
-
-            <div class="scroller-field max-items-field">
-              <label>{{ t('maxItems') }}</label>
-              <p-inputNumber
-                fluid
-                [(ngModel)]="scroller.maxItems"
-                [min]="MIN_ITEMS"
-                [max]="MAX_ITEMS"
-                [showButtons]="true">
-              </p-inputNumber>
-            </div>
-
-            <div class="scroller-controls-right">
-              <p-button
-                icon="pi pi-arrow-up"
-                outlined
-                rounded
-                severity="info"
-                size="small"
-                [disabled]="i === 0"
-                (click)="moveUp(i)">
-              </p-button>
-              <p-button
-                icon="pi pi-arrow-down"
-                outlined
-                rounded
-                severity="info"
-                size="small"
-                [disabled]="i === config.scrollers.length - 1"
-                (click)="moveDown(i)">
-              </p-button>
-              <p-button
-                icon="pi pi-trash"
-                outlined
-                rounded
-                size="small"
-                severity="danger"
-                (click)="removeScroller(i)"
-                [disabled]="config.scrollers.length === 1">
-              </p-button>
-            </div>
+        <div class="details" [id]="'details-' + section.id" [attr.inert]="expanded ? null : ''">
+          <div class="fields">
+            <label>{{ t('type') }}
+              <select [(ngModel)]="section.type" (ngModelChange)="onScrollerTypeChange(section)">
+                @for (type of types; track type) {
+                  <option [ngValue]="type">{{ t('scrollerTypes.' + type) }}</option>
+                }
+              </select>
+            </label>
+            <label>{{ t('maxItems') }}
+              <select [(ngModel)]="section.maxItems">
+                @for (n of limits; track n) { <option [ngValue]="n">{{ n }}</option> }
+              </select>
+            </label>
+            @if (section.type === 'magicShelf') {
+              <label class="shelf">{{ t('magicShelf') }}
+                <select [(ngModel)]="section.magicShelfId">
+                  <option [ngValue]="undefined" disabled>{{ t('selectMagicShelf') }}</option>
+                  @for (shelf of shelfState()?.shelves; track shelf.id) {
+                    <option [ngValue]="shelf.id">{{ shelf.name }}</option>
+                  }
+                </select>
+              </label>
+              <label>{{ t('sortField') }}
+                <select [(ngModel)]="section.sortField">
+                  <option [ngValue]="undefined">{{ t('selectField') }}</option>
+                  @for (field of sortFields; track field) { <option [ngValue]="field">{{ t('sortFields.' + field) }}</option> }
+                </select>
+              </label>
+              <label>{{ t('direction') }}
+                <select [(ngModel)]="section.sortDirection">
+                  <option [ngValue]="undefined">{{ t('selectDirection') }}</option>
+                  @for (dir of ['asc', 'desc']; track dir) { <option [ngValue]="dir">{{ t('sortDirections.' + dir) }}</option> }
+                </select>
+              </label>
+            }
+            <button class="remove" [disabled]="config.scrollers.length === 1" (click)="removeScroller(i)">
+              <i class="pi pi-trash" aria-hidden="true"></i>{{ t('remove') }}
+            </button>
           </div>
         </div>
-      }
-    </div>
-
-    <div class="dialog-footer">
-      <div class="footer-left">
-        <p-button
-          [label]="t('addScroller')"
-          icon="pi pi-plus"
-          severity="primary"
-          (click)="addScroller()"
-          [disabled]="config.scrollers.length >= 5">
-        </p-button>
-        <p-button
-          [label]="t('resetToDefault')"
-          icon="pi pi-refresh"
-          severity="secondary"
-          text
-          (click)="resetToDefault()">
-        </p-button>
-      </div>
-      <div class="footer-actions">
-        <p-button
-          [label]="'common.cancel' | transloco"
-          [outlined]="true"
-          severity="secondary"
-          (click)="cancel()">
-        </p-button>
-        <p-button
-          [label]="'common.save' | transloco"
-          icon="pi pi-check"
-          severity="success"
-          (click)="save()">
-        </p-button>
-      </div>
-    </div>
+      </section>
+    }
   </div>
+  <div class="add-row">
+    <button class="add" [disabled]="config.scrollers.length >= maxSections" (click)="addScroller()">
+      <i class="pi pi-plus" aria-hidden="true"></i>{{ t('addScroller') }}
+    </button>
+    <span aria-live="polite">{{ t('sectionCount', {count: config.scrollers.length, max: maxSections}) }}</span>
+  </div>
+  @if (missingShelf) {
+    <p class="notice" role="status">{{ t(shelfState()?.shelves?.length ? 'missingShelf' : 'noShelf') }}</p>
+  }
+
+  <footer>
+    <button class="reset" (click)="resetToDefault()">
+      <i class="pi pi-undo" aria-hidden="true"></i>{{ t('resetToDefault') }}
+    </button>
+    <button (click)="cancel()">{{ 'common.cancel' | transloco }}</button>
+    <button class="save" [disabled]="missingShelf" (click)="save()">{{ t('save') }}</button>
+  </footer>
 </ng-container>

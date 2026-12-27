@@ -1,83 +1,23 @@
-import {CommonModule} from '@angular/common';
-import {Component, computed, effect, inject} from '@angular/core';
-import {FormsModule} from '@angular/forms';
-import {ButtonModule} from 'primeng/button';
-import {RadioButtonModule} from 'primeng/radiobutton';
-import {ToggleSwitchModule} from 'primeng/toggleswitch';
-
-import Aura from '../theme-palette-extend';
-
-import {AppConfigService} from '../../../service/app-config.service';
+import {Component, computed, inject} from '@angular/core';
 import {TranslocoDirective} from '@jsverse/transloco';
-import {FaviconService} from './favicon-service';
-
-type ColorPalette = Record<string, string>;
-
-interface Palette {
-  name: string;
-  palette: ColorPalette;
-}
+import {AppConfigService} from '../../../service/app-config.service';
+import {accent, PRIMARY_NAMES, Primary, SURFACES, Surface} from '../theme-palette-extend';
 
 @Component({
   selector: 'app-theme-configurator',
-  standalone: true,
   templateUrl: './theme-configurator.component.html',
-  host: {
-    class: 'config-panel hidden'
-  },
-  imports: [
-    CommonModule,
-    FormsModule,
-    ButtonModule,
-    RadioButtonModule,
-    ToggleSwitchModule,
-    TranslocoDirective
-  ]
+  styleUrl: './theme-configurator.component.scss',
+  imports: [TranslocoDirective]
 })
 export class ThemeConfiguratorComponent {
-  readonly configService = inject(AppConfigService);
-  readonly faviconService = inject(FaviconService);
+  protected readonly theme = inject(AppConfigService).appState;
+  protected readonly surfaces = Object.entries(SURFACES).map(([name, palette]) => ({name: name as Surface, palette}));
+  protected readonly colors = computed(() => PRIMARY_NAMES.map(name => ({
+    name, color: accent(name, this.theme().surface)
+  })));
+  protected readonly accent = accent;
 
-  readonly surfaces = this.configService.surfaces;
-
-  readonly selectedPrimaryColor = computed(() => this.configService.appState().primary);
-  readonly selectedSurfaceColor = computed(() => this.configService.appState().surface);
-
-  readonly faviconColor = computed(() => {
-    const name = this.selectedPrimaryColor() ?? 'green';
-    const presetPalette = (Aura.primitive ?? {}) as Record<string, ColorPalette>;
-    const colorPalette = presetPalette[name];
-    return colorPalette?.[500] ?? name;
-  });
-
-  private readonly _faviconSyncEffect = effect(() => {
-    this.faviconService.updateFavicon(this.faviconColor());
-  });
-
-  readonly primaryColors = computed<Palette[]>(() => {
-    const presetPalette = (Aura.primitive ?? {}) as Record<string, ColorPalette>;
-    const colors = [
-      'emerald', 'green', 'lime', 'orange', 'amber', 'yellow',
-      'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet',
-      'purple', 'fuchsia', 'pink', 'rose', 'red',
-      'coralSunset', 'roseBlush', 'melonBlush', 'cottonCandy',
-      'apricotSunrise', 'antiqueBronze', 'butteryYellow', 'vanillaCream',
-      'citrusMint', 'freshMint', 'sagePearl', 'skyBlue','periwinkleCream',
-      'pastelRoyalBlue', 'lavenderDream', 'dustyNeutral'
-    ];
-    return [{name: 'noir', palette: {}}].concat(
-      colors.map(name => ({
-        name,
-        palette: presetPalette[name] ?? {}
-      }))
-    );
-  });
-
-  updateColors(event: Event, type: 'primary' | 'surface', color: { name: string; palette?: ColorPalette }) {
-    this.configService.appState.update((state) => ({
-      ...state,
-      [type]: color.name
-    }));
-    event.stopPropagation();
+  protected choose(choice: {primary: Primary} | {surface: Surface}): void {
+    this.theme.update(state => ({...state, ...choice}));
   }
 }

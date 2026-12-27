@@ -1,16 +1,42 @@
 {
+  "nav": {
+    "title": "Settings",
+    "search": "Search settings",
+    "noResults": "No matching settings",
+    "groups": {
+      "preferences": "Preferences",
+      "library": "Library",
+      "connections": "Connections",
+      "administration": "Administration"
+    },
+    "keywords": {
+      "reader": "PDF EPUB comics CBX ebook font margins theme",
+      "view": "appearance display grid sort covers sidebar",
+      "metadata1": "providers fields matching storage",
+      "metadata2": "fetch defaults overrides",
+      "application": "global preferences uploads covers search",
+      "users": "permissions roles access",
+      "email": "SMTP send recipients",
+      "patterns": "files naming patterns folders organization",
+      "authentication": "OpenID OIDC SSO login sign in authentication",
+      "tasks": "scheduler jobs maintenance",
+      "auditLogs": "history actions",
+      "opds": "catalog feed sharing",
+      "devices": "Kobo KOReader sync"
+    }
+  },
   "tabs": {
     "reader": "Reader",
-    "view": "View",
-    "metadata1": "Metadata 1",
-    "metadata2": "Metadata 2",
+    "view": "Library view",
+    "metadata1": "Book metadata",
+    "metadata2": "Library metadata",
     "application": "Application",
     "users": "Users",
     "email": "Email",
-    "patterns": "Patterns",
-    "authentication": "OIDC",
+    "patterns": "File naming",
+    "authentication": "Single sign-on",
     "tasks": "Tasks",
-    "auditLogs": "Audit Logs",
+    "auditLogs": "Audit logs",
     "opds": "OPDS",
     "devices": "Devices"
   }

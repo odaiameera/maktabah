@@ -1,17 +1,9 @@
-import {Component, ElementRef, OnDestroy, ViewChild} from '@angular/core';
+import {afterNextRender, Component, ElementRef, inject, Injector, input, OnDestroy, output, viewChild} from '@angular/core';
 import {MenuItem} from 'primeng/api';
-import {LayoutService} from '../layout-main/service/app.layout.service';
 import {Router, RouterLink} from '@angular/router';
-import {DynamicDialogRef} from 'primeng/dynamicdialog';
-import {TooltipModule} from 'primeng/tooltip';
-import {FormsModule} from '@angular/forms';
-import {InputTextModule} from 'primeng/inputtext';
 import {BookSearcherComponent} from '../../../../features/book/components/book-searcher/book-searcher.component';
-import {AsyncPipe, NgClass, NgStyle} from '@angular/common';
+import {AsyncPipe, NgClass} from '@angular/common';
 import {NotificationEventService} from '../../../websocket/notification-event.service';
-import {Button} from 'primeng/button';
-import {StyleClass} from 'primeng/styleclass';
-import {Divider} from 'primeng/divider';
 import {ThemeConfiguratorComponent} from '../theme-configurator/theme-configurator.component';
 import {AuthService} from '../../../service/auth.service';
 import {UserService} from '../../../../features/settings/user-management/user.service';
@@ -25,10 +17,9 @@ import {DialogLauncherService} from '../../../services/dialog-launcher.service';
 import {UnifiedNotificationBoxComponent} from '../../../components/unified-notification-popover/unified-notification-popover-component';
 import {Severity, LogNotification} from '../../../websocket/model/log-notification.model';
 import {Menu} from 'primeng/menu';
-import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
+import {TranslocoDirective, TranslocoPipe, TranslocoService} from '@jsverse/transloco';
 import {AVAILABLE_LANGS, LANG_LABELS} from '../../../../core/config/transloco-loader';
 import {LANG_STORAGE_KEY} from '../../../../core/config/language-initializer';
-import {SUPPORT_ANIMATION_KEY} from '../../../../features/settings/global-preferences/global-preferences.component';
 
 @Component({
   selector: 'app-topbar',
@@ -37,41 +28,27 @@ import {SUPPORT_ANIMATION_KEY} from '../../../../features/settings/global-prefer
   standalone: true,
   imports: [
     RouterLink,
-    TooltipModule,
-    FormsModule,
-    InputTextModule,
     BookSearcherComponent,
-    Button,
     ThemeConfiguratorComponent,
-    StyleClass,
     NgClass,
-    Divider,
     AsyncPipe,
     Popover,
     UnifiedNotificationBoxComponent,
-    NgStyle,
     Menu,
     TranslocoDirective,
+    TranslocoPipe,
   ],
 })
 export class AppTopBarComponent implements OnDestroy {
-  items!: MenuItem[];
-  ref?: DynamicDialogRef;
-  statsMenuItems: MenuItem[] = [];
+  readonly navigationOpen = input(false);
+  readonly navigationRequested = output<HTMLButtonElement>();
 
-  @ViewChild('menubutton') menuButton!: ElementRef;
-  @ViewChild('topbarmenubutton') topbarMenuButton!: ElementRef;
-  @ViewChild('topbarmenu') menu!: ElementRef;
-  @ViewChild('statsMenu') statsMenu: Menu | undefined;
-
-  isMenuVisible = true;
   progressHighlight = false;
   completedTaskCount = 0;
   hasActiveOrCompletedTasks = false;
   showPulse = false;
   hasAnyTasks = false;
   hasPendingBookdropFiles = false;
-  supportAnimationEnabled = localStorage.getItem(SUPPORT_ANIMATION_KEY) !== 'false';
 
   private eventTimer: number | undefined;
   private destroy$ = new Subject<void>();
@@ -82,30 +59,27 @@ export class AppTopBarComponent implements OnDestroy {
 
   activeLang = '';
   langMenuItems: MenuItem[] = [];
+  protected showLanguages = false;
+  private readonly injector = inject(Injector);
+  private readonly languageTrigger = viewChild<ElementRef<HTMLButtonElement>>('languageTrigger');
+  private readonly languageBack = viewChild<ElementRef<HTMLButtonElement>>('languageBack');
 
-  private translocoService: TranslocoService;
+  private readonly translocoService = inject(TranslocoService);
+  private readonly notificationService = inject(NotificationEventService);
+  private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
+  protected readonly userService = inject(UserService);
+  private readonly metadataProgressService = inject(MetadataProgressService);
+  private readonly bookdropFileService = inject(BookdropFileService);
+  private readonly dialogLauncher = inject(DialogLauncherService);
 
-  constructor(
-    public layoutService: LayoutService,
-    private notificationService: NotificationEventService,
-    private router: Router,
-    private authService: AuthService,
-    protected userService: UserService,
-    private metadataProgressService: MetadataProgressService,
-    private bookdropFileService: BookdropFileService,
-    private dialogLauncher: DialogLauncherService,
-    translocoService: TranslocoService
-  ) {
-    this.translocoService = translocoService;
-    this.activeLang = translocoService.getActiveLang();
+  constructor() {
+    this.activeLang = this.translocoService.getActiveLang();
     this.langMenuItems = AVAILABLE_LANGS.map(lang => ({
       label: LANG_LABELS[lang] || lang,
       icon: lang === this.activeLang ? 'pi pi-check' : undefined,
       command: () => this.switchLanguage(lang),
     }));
-    this.onStorageChange = this.onStorageChange.bind(this);
-    window.addEventListener('storage', this.onStorageChange);
-
     this.subscribeToMetadataProgress();
     this.subscribeToNotifications();
 
@@ -127,36 +101,12 @@ export class AppTopBarComponent implements OnDestroy {
         this.updateTaskVisibilityWithBookdrop();
       });
 
-    this.userService.userState$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(() => {
-        this.initializeStatsMenu();
-      });
-
-    this.translocoService.langChanges$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(() => {
-        this.initializeStatsMenu();
-      });
   }
 
   ngOnDestroy(): void {
-    if (this.ref) this.ref.close();
     clearTimeout(this.eventTimer);
-    window.removeEventListener('storage', this.onStorageChange);
     this.destroy$.next();
     this.destroy$.complete();
-  }
-
-  private onStorageChange(event: StorageEvent): void {
-    if (event.key === SUPPORT_ANIMATION_KEY) {
-      this.supportAnimationEnabled = event.newValue !== 'false';
-    }
-  }
-
-  toggleMenu() {
-    this.isMenuVisible = !this.isMenuVisible;
-    this.layoutService.onMenuToggle();
   }
 
   openGithubSupportDialog(): void {
@@ -195,7 +145,16 @@ export class AppTopBarComponent implements OnDestroy {
     this.router.navigate(['/reading-stats']);
   }
 
+  protected setLanguageView(open: boolean): void {
+    this.showLanguages = open;
+    afterNextRender(() => {
+      const target = open ? this.languageBack() : this.languageTrigger();
+      target?.nativeElement.focus({preventScroll: true});
+    }, {injector: this.injector});
+  }
+
   switchLanguage(lang: string) {
+    this.setLanguageView(false);
     if (lang === this.activeLang) return;
     this.translocoService.load(lang).subscribe(() => {
       this.translocoService.setActiveLang(lang);
@@ -211,16 +170,6 @@ export class AppTopBarComponent implements OnDestroy {
 
   logout() {
     this.authService.logout();
-  }
-
-  handleStatsButtonClick(event: Event) {
-    if (this.statsMenuItems.length === 0) {
-      return;
-    }
-
-    if (this.statsMenuItems.length === 1) {
-      this.statsMenuItems[0].command?.({originalEvent: event, item: this.statsMenuItems[0]});
-    }
   }
 
   private subscribeToMetadataProgress() {
@@ -264,71 +213,17 @@ export class AppTopBarComponent implements OnDestroy {
     this.hasActiveOrCompletedTasks = this.hasActiveOrCompletedTasks || this.hasPendingBookdropFiles;
   }
 
-  private initializeStatsMenu() {
-    const userState = this.userService.userStateSubject.value;
-    const user = userState.user;
-
-    this.statsMenuItems = [];
-
-    if (user?.permissions?.canAccessLibraryStats || user?.permissions?.admin) {
-      this.statsMenuItems.push({
-        label: this.translocoService.translate('layout.topbar.libraryStats'),
-        icon: 'pi pi-chart-line',
-        command: () => this.navigateToStats()
-      });
-    }
-
-    if (user?.permissions?.canAccessUserStats || user?.permissions?.admin) {
-      this.statsMenuItems.push({
-        label: this.translocoService.translate('layout.topbar.readingStats'),
-        icon: 'pi pi-users',
-        command: () => this.navigateToUserStats()
-      });
-    }
-  }
-
-  get hasStatsAccess(): boolean {
-    return this.statsMenuItems.length > 0;
-  }
-
-  get shouldShowStatsMenu(): boolean {
-    return this.statsMenuItems.length > 1;
-  }
-
-  get statsTooltip(): string {
-    if (this.statsMenuItems.length === 0) {
-      return this.translocoService.translate('layout.topbar.stats');
-    }
-    if (this.statsMenuItems.length === 1) {
-      return this.statsMenuItems[0].label || this.translocoService.translate('layout.topbar.stats');
-    }
-    return this.translocoService.translate('layout.topbar.stats');
-  }
-
   get iconClass(): string {
     if (this.progressHighlight) return 'pi-spinner spin';
     if (this.iconPulsating) return 'pi-wave-pulse';
     if (this.completedTaskCount > 0 || this.hasPendingBookdropFiles) return 'pi-bell';
-    return 'pi-wave-pulse';
+    return 'pi-bell';
   }
 
   get iconColor(): string {
-    if (this.progressHighlight) return 'gold';
-    if (this.showPulse) {
-      switch (this.latestNotificationSeverity) {
-        case Severity.ERROR:
-          return 'crimson';
-        case Severity.INFO:
-          return 'aqua';
-        case Severity.WARN:
-          return 'orange';
-        default:
-          return 'orange';
-      }
-    }
-    if (this.completedTaskCount > 0 || this.hasPendingBookdropFiles)
-      return 'limegreen';
-    return 'inherit';
+    if (this.showPulse && this.latestNotificationSeverity === Severity.ERROR) return 'var(--p-red-400)';
+    if (this.showPulse && this.latestNotificationSeverity === Severity.WARN) return 'var(--p-orange-400)';
+    return 'var(--primary-color)';
   }
 
   get iconPulsating(): boolean {

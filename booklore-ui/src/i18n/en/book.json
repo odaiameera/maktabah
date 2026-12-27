@@ -71,7 +71,7 @@
     },
     "placeholder": {
       "selectColumns": "Select Columns",
-      "search": "Title, Author, Series, Genre, or ISBN..."
+      "search": "Filter books…"
     }
   },
   "card": {
@@ -758,7 +758,7 @@
     "unknownFilename": "Unknown filename"
   },
   "searcher": {
-    "placeholder": "Title, Author, Series, Genre, or ISBN...",
+    "placeholder": "Search your library…",
     "clearSearch": "Clear Search",
     "bookCoverAlt": "Book Cover",
     "byPrefix": "by",

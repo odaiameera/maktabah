@@ -10,9 +10,7 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  padding: 1.5rem;
-  border-radius: 0.75rem;
-  border: 1px solid color-mix(in srgb, var(--text-color) 10%, transparent);
+
 
   .group-title {
     font-size: settings.$settings-section-title-size;
@@ -123,7 +121,7 @@
     background: color-mix(in srgb, var(--text-color) 5%, transparent);
     color: var(--text-color);
     cursor: pointer;
-    transition: all 0.2s ease;
+    border-radius: 9px;
     position: relative;
     min-width: 48px;
 
@@ -132,6 +130,7 @@
       gap: 0;
       padding: 0;
       border-radius: 0.5rem;
+      transition: border-color 140ms ease;
       overflow: hidden;
       border: 2px solid color-mix(in srgb, var(--text-color) 20%, transparent);
       box-sizing: border-box;
@@ -161,9 +160,6 @@
     }
 
     &:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-
       .theme-colors {
         border-color: color-mix(in srgb, var(--primary-color) 40%, transparent);
       }
@@ -177,9 +173,7 @@
       color: var(--primary-color);
       background: color-mix(in srgb, var(--primary-color) 10%, transparent);
 
-      &:hover {
-        transform: translateY(-2px);
-      }
+
     }
   }
 }

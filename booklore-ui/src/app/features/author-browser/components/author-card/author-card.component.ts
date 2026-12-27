@@ -62,6 +62,11 @@ export class AuthorCardComponent implements OnChanges {
     }
   }
 
+  get initials(): string {
+    return this.author.name.trim().split(/\s+/).filter((_, i, words) => !i || i === words.length - 1)
+      .map(word => word[0]).join('').toLocaleUpperCase();
+  }
+
   get thumbnailUrl(): string {
     return this.authorService.getAuthorThumbnailUrl(this.author.id, this.cacheBuster || undefined);
   }
@@ -70,9 +75,10 @@ export class AuthorCardComponent implements OnChanges {
     return !!this.author.asin;
   }
 
-  onCardClick(event: MouseEvent): void {
+  onCardClick(event: Event): void {
+    if (!(event instanceof MouseEvent || event instanceof KeyboardEvent)) return;
     const target = event.target as HTMLElement;
-    if (target.closest('.menu-button-container')) {
+    if (target.closest('.menu-button-container, .select-checkbox')) {
       return;
     }
     if (event.ctrlKey || event.metaKey) {

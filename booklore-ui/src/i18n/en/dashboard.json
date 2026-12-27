@@ -1,13 +1,25 @@
 {
   "main": {
+    "library": "My library",
+    "customize": "Customize",
+    "shelves": "My shelves",
+    "newShelf": "New shelf",
+    "oneBook": "1 book",
+    "books": "{{count}} books",
+    "empty": "Your library is empty",
+    "firstShelf": "Create your first shelf",
+    "loadError": "Your library could not be loaded.",
     "pageTitle": "Dashboard",
-    "welcomeTitle": "Welcome to BookLore!",
+    "welcomeTitle": "Welcome to Maktabah!",
     "welcomeSubtitle": "Let's create your first library",
     "welcomeDescription": "A library is where all your books live. Start building your digital collection today!",
     "createLibrary": "Create Your Library",
     "customizeDashboard": "Customize Dashboard"
   },
   "scroller": {
+    "previous": "Previous books",
+    "next": "Next books",
+    "resume": "Resume reading",
     "noBooksFound": "No books found for this scroller.",
     "loadError": "Failed to load books! Please try refreshing the page.",
     "continueListening": "Continue Listening",
@@ -18,9 +30,9 @@
     "default": "Scroller"
   },
   "settings": {
-    "title": "Dashboard Configuration",
-    "description": "Add up to 5 scrollers from different book collections and customize their behavior",
-    "type": "Type",
+    "title": "Customize dashboard",
+    "description": "Drag sections to reorder them. Empty sections stay hidden.",
+    "type": "Section",
     "selectType": "Select type",
     "magicShelf": "Magic Shelf",
     "selectMagicShelf": "Select magic shelf",
@@ -28,9 +40,9 @@
     "selectField": "Select field",
     "direction": "Direction",
     "selectDirection": "Select direction",
-    "maxItems": "Max Items",
-    "addScroller": "Add Scroller",
-    "resetToDefault": "Reset to Default",
+    "maxItems": "Book limit",
+    "addScroller": "Add section",
+    "resetToDefault": "Restore defaults",
     "scrollerTypes": {
       "lastRead": "Continue Reading",
       "lastListened": "Continue Listening",
@@ -61,6 +73,14 @@
     "sortDirections": {
       "asc": "Ascending",
       "desc": "Descending"
-    }
+    },
+    "remove": "Remove section",
+    "save": "Save changes",
+    "reorder": "Move {{name}} with the up and down arrow keys",
+    "show": "Show {{name}}",
+    "sectionCount": "{{count}} of {{max}} sections",
+    "limit": "{{count}} books",
+    "missingShelf": "Choose a magic shelf before saving.",
+    "noShelf": "Create a magic shelf in your library to use this section."
   }
 }

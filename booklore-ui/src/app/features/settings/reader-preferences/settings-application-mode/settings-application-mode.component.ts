@@ -1,7 +1,7 @@
-import {Component, inject, Input, OnInit} from '@angular/core';
+import {Component, inject, Input} from '@angular/core';
 import {TranslocoDirective} from '@jsverse/transloco';
 import {ReaderPreferencesService} from '../reader-preferences.service';
-import {UserSettings} from '../../user-management/user.service';
+import {PerBookSetting, UserSettings} from '../../user-management/user.service';
 
 @Component({
   selector: 'app-settings-application-mode',
@@ -10,45 +10,29 @@ import {UserSettings} from '../../user-management/user.service';
   styleUrls: ['./settings-application-mode.component.scss'],
   imports: [TranslocoDirective]
 })
-export class SettingsApplicationModeComponent implements OnInit {
-  @Input() userSettings!: UserSettings;
-
-  readonly scopeOptions = [
-    {name: 'Global', key: 'Global', icon: 'pi pi-globe'},
-    {name: 'Individual', key: 'Individual', icon: 'pi pi-user'}
-  ];
-
-  selectedPdfScope!: string;
-  selectedNewPdfScope!: string;
-  selectedEpubScope!: string;
-  selectedCbxScope!: string;
+export class SettingsApplicationModeComponent {
+  @Input({required: true}) userSettings!: UserSettings;
 
   private readonly readerPreferencesService = inject(ReaderPreferencesService);
 
-  ngOnInit(): void {
-    this.loadPreferences();
+  readonly formats = [
+    {key: 'pdf', label: 'pdfLabel', description: 'pdfDesc', icon: 'pi-file-pdf'},
+    {key: 'epub', label: 'ebookLabel', description: 'ebookDesc', icon: 'pi-book'},
+    {key: 'cbx', label: 'comicLabel', description: 'comicDesc', icon: 'pi-images'},
+    {key: 'newPdf', label: 'streamingPdfLabel', description: 'streamingPdfDesc', icon: 'pi-cloud'}
+  ] as const;
+
+  readonly scopes = [
+    {key: 'Global', label: 'defaultOverride'},
+    {key: 'Individual', label: 'bookSpecific'}
+  ] as const;
+
+  scopeFor(format: keyof PerBookSetting): string {
+    return this.userSettings.perBookSetting?.[format] ?? 'Individual';
   }
 
-  private loadPreferences(): void {
-    this.selectedPdfScope = this.userSettings.perBookSetting.pdf;
-    this.selectedNewPdfScope = this.userSettings.perBookSetting.newPdf || 'Global';
-    this.selectedEpubScope = this.userSettings.perBookSetting.epub;
-    this.selectedCbxScope = this.userSettings.perBookSetting.cbx;
-  }
-
-  onPdfScopeChange() {
-    this.readerPreferencesService.updatePreference(['perBookSetting', 'pdf'], this.selectedPdfScope);
-  }
-
-  onNewPdfScopeChange() {
-    this.readerPreferencesService.updatePreference(['perBookSetting', 'newPdf'], this.selectedNewPdfScope);
-  }
-
-  onEpubScopeChange() {
-    this.readerPreferencesService.updatePreference(['perBookSetting', 'epub'], this.selectedEpubScope);
-  }
-
-  onCbxScopeChange() {
-    this.readerPreferencesService.updatePreference(['perBookSetting', 'cbx'], this.selectedCbxScope);
+  setScope(format: keyof PerBookSetting, scope: 'Global' | 'Individual'): void {
+    if (this.scopeFor(format) === scope) return;
+    this.readerPreferencesService.updatePreference(['perBookSetting', format], scope);
   }
 }

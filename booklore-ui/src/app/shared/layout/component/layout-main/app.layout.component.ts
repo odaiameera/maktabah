@@ -1,125 +1,89 @@
-import {Component, OnDestroy, OnInit, Renderer2, ViewChild} from '@angular/core';
-import {NavigationEnd, Router, RouterOutlet} from '@angular/router';
-import {filter, Subscription} from 'rxjs';
-import {LayoutService} from "./service/app.layout.service";
-import {AppSidebarComponent} from "../layout-sidebar/app.sidebar.component";
-import {AppTopBarComponent} from '../layout-topbar/app.topbar.component';
-import {NgClass} from '@angular/common';
-import {ToastModule} from 'primeng/toast';
+import {CdkTrapFocus} from '@angular/cdk/a11y';
+import {afterNextRender, ChangeDetectorRef, Component, DestroyRef, DOCUMENT, ElementRef, inject, Injector, NgZone, signal, viewChild} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {NavigationEnd, NavigationSkipped, Router, RouterOutlet} from '@angular/router';
+import {TranslocoPipe} from '@jsverse/transloco';
 import {LocalStorageService} from '../../../service/local-storage.service';
+import {MenuService} from '../layout-menu/service/app.menu.service';
+import {AppSidebarComponent} from '../layout-sidebar/app.sidebar.component';
+import {AppTopBarComponent} from '../layout-topbar/app.topbar.component';
+
+// Isolate the routed view so changes in the drawer don't recheck a whole book grid.
+@Component({
+  selector: 'app-layout-page',
+  imports: [RouterOutlet],
+  template: '<router-outlet />'
+})
+class LayoutPageComponent {
+  readonly changeDetector = inject(ChangeDetectorRef);
+}
 
 @Component({
   selector: 'app-layout',
-  imports: [
-    RouterOutlet,
-    AppSidebarComponent,
-    AppTopBarComponent,
-    NgClass,
-    ToastModule
-  ],
-  templateUrl: './app.layout.component.html'
+  imports: [LayoutPageComponent, AppSidebarComponent, AppTopBarComponent, CdkTrapFocus, TranslocoPipe],
+  templateUrl: './app.layout.component.html',
+  host: {'(document:keydown.escape)': 'onEscape($event)'}
 })
-export class AppLayoutComponent implements OnInit, OnDestroy {
+export class AppLayoutComponent {
+  protected readonly drawerOpen = signal(false);
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+  private readonly drawer = viewChild.required<ElementRef<HTMLElement>>('drawer');
+  private readonly page = viewChild.required(LayoutPageComponent);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly zone = inject(NgZone);
+  private opener?: HTMLButtonElement;
+  private drawerSession = 0;
 
-  overlayMenuOpenSubscription: Subscription;
+  constructor() {
+    const width = inject(LocalStorageService).get<number>('sidebarWidth') ?? 225;
+    this.document.documentElement.style.setProperty('--sidebar-width', width + 'px');
 
-  menuOutsideClickListener: (() => void) | null = null;
-
-  profileMenuOutsideClickListener: (() => void) | null = null;
-
-  @ViewChild(AppSidebarComponent) appSidebar!: AppSidebarComponent;
-
-  @ViewChild(AppTopBarComponent) appTopbar!: AppTopBarComponent;
-
-  constructor(public layoutService: LayoutService, public renderer: Renderer2, public router: Router, private localStorageService: LocalStorageService) {
-    this.overlayMenuOpenSubscription = this.layoutService.overlayOpen$.subscribe(() => {
-      if (!this.menuOutsideClickListener) {
-        this.menuOutsideClickListener = this.renderer.listen('document', 'click', (event) => {
-          if (this.isOutsideClicked(event)) {
-            this.hideMenu();
-          }
-        });
-      }
-
-      if (this.layoutService.state.staticMenuMobileActive) {
-        this.blockBodyScroll();
-      }
+    const router = inject(Router);
+    inject(MenuService).navigationRequested.pipe(takeUntilDestroyed()).subscribe(({url, extras}) => {
+      const currentUrl = router.url;
+      this.closeDrawer(() => {
+        if (currentUrl === router.url) void router.navigateByUrl(url, extras);
+      });
     });
 
-    this.router.events.pipe(filter(event => event instanceof NavigationEnd))
-      .subscribe(() => {
-        this.hideMenu();
-        this.hideProfileMenu();
+    router.events.pipe(takeUntilDestroyed()).subscribe(event => {
+      // Reselecting the current page produces NavigationSkipped.
+      if (event instanceof NavigationEnd || event instanceof NavigationSkipped) {
+        this.closeDrawer();
+      }
+    });
+  }
+
+  protected openDrawer(button: HTMLButtonElement): void {
+    this.drawerSession++;
+    this.opener = button;
+    this.page().changeDetector.detach();
+    this.drawerOpen.set(true);
+  }
+
+  protected closeDrawer(onClosed?: () => void): void {
+    if (!this.drawerOpen()) return;
+    const session = this.drawerSession;
+    this.drawerOpen.set(false);
+    afterNextRender(async () => {
+      this.opener?.focus({preventScroll: true});
+      // Start rendering the next page only once the slide finishes. With reduced
+      // motion there are no transitions to wait for.
+      const transitions = this.drawer().nativeElement.getAnimations?.() ?? [];
+      await Promise.allSettled(transitions.map(animation => animation.finished));
+      if (this.destroyRef.destroyed || session !== this.drawerSession) return;
+      this.zone.run(() => {
+        this.page().changeDetector.reattach();
+        onClosed?.();
       });
+    }, {injector: this.injector});
   }
 
-  ngOnInit(): void {
-    const width = this.localStorageService.get<number>('sidebarWidth') ?? 225;
-    document.documentElement.style.setProperty('--sidebar-width', width + 'px');
-  }
-
-  isOutsideClicked(event: MouseEvent): boolean {
-    const sidebarEl = document.querySelector('.layout-sidebar');
-    const topbarEl = document.querySelector('.layout-menu-button');
-    const eventTarget = event.target as Node;
-    const clickedInsideSidebar = sidebarEl?.isSameNode(eventTarget) || sidebarEl?.contains(eventTarget);
-    const clickedInsideTopbar = topbarEl?.isSameNode(eventTarget) || topbarEl?.contains(eventTarget);
-    return !(clickedInsideSidebar || clickedInsideTopbar);
-  }
-
-  hideMenu() {
-    this.layoutService.state.overlayMenuActive = false;
-    this.layoutService.state.staticMenuMobileActive = false;
-    this.layoutService.state.menuHoverActive = false;
-    if (this.menuOutsideClickListener) {
-      this.menuOutsideClickListener();
-      this.menuOutsideClickListener = null;
-    }
-    this.unblockBodyScroll();
-  }
-
-  hideProfileMenu() {
-    this.layoutService.state.profileSidebarVisible = false;
-    if (this.profileMenuOutsideClickListener) {
-      this.profileMenuOutsideClickListener();
-      this.profileMenuOutsideClickListener = null;
-    }
-  }
-
-  blockBodyScroll(): void {
-    if (document.body.classList) {
-      document.body.classList.add('blocked-scroll');
-    } else {
-      document.body.className += ' blocked-scroll';
-    }
-  }
-
-  unblockBodyScroll(): void {
-    if (document.body.classList) {
-      document.body.classList.remove('blocked-scroll');
-    } else {
-      document.body.className = document.body.className.replace(new RegExp('(^|\\b)' +
-        'blocked-scroll'.split(' ').join('|') + '(\\b|$)', 'gi'), ' ');
-    }
-  }
-
-  get containerClass() {
-    return {
-      'layout-overlay': this.layoutService.config().menuMode === 'overlay',
-      'layout-static': this.layoutService.config().menuMode === 'static',
-      'layout-static-inactive': this.layoutService.state.staticMenuDesktopInactive && this.layoutService.config().menuMode === 'static',
-      'layout-overlay-active': this.layoutService.state.overlayMenuActive,
-      'layout-mobile-active': this.layoutService.state.staticMenuMobileActive
-    }
-  }
-
-  ngOnDestroy() {
-    if (this.overlayMenuOpenSubscription) {
-      this.overlayMenuOpenSubscription.unsubscribe();
-    }
-
-    if (this.menuOutsideClickListener) {
-      this.menuOutsideClickListener();
-    }
+  protected onEscape(event: Event): void {
+    if (!this.drawerOpen() || event.defaultPrevented) return;
+    // Item menus and dialogs handle their own Escape first.
+    if (this.document.querySelector('.sidebar-popup, .p-dialog')) return;
+    this.closeDrawer();
   }
 }

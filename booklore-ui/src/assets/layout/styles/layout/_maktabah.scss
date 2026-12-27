@@ -1,0 +1,174 @@
+.layout-wrapper {
+  --header-height: 68px;
+  --nav-paper: var(--ground-background);
+  --nav-ink: var(--text-color);
+  --nav-muted: var(--text-secondary-color);
+  --nav-border: var(--p-content-border-color);
+  --nav-input: var(--card-background);
+  --sidebar-panel: var(--card-background);
+  --sidebar-hover: var(--p-surface-800);
+  --sidebar-active: color-mix(in srgb, var(--primary-color) 14%, var(--sidebar-panel));
+  --sidebar-text: var(--text-color);
+  font-family: 'Segoe UI', sans-serif;
+  background: var(--nav-paper);
+
+  .layout-topbar { height: var(--header-height); }
+  &:has(app-main-dashboard) .layout-main-container {
+    padding: var(--header-height) 0 0;
+    inset: 0;
+    width: 100%;
+  }
+  .layout-main { min-width: 0; }
+  &:not(:has(app-main-dashboard)) .layout-main-container {
+    padding-top: calc(var(--header-height) + 12px);
+    @media (max-width: 991px) { padding-inline: 12px; }
+  }
+  .layout-sidebar {
+    background: var(--sidebar-panel);
+    border-right: 1px solid var(--nav-border);
+    color: var(--nav-ink);
+    scrollbar-color: var(--nav-border) transparent;
+    scrollbar-width: thin;
+
+    .layout-menuitem-root-text {
+      color: var(--nav-muted);
+      font-size: 11px;
+      letter-spacing: .13em;
+      padding-inline: 10px;
+    }
+    .menu-item-link { color: var(--sidebar-text); padding: 9px 10px; min-width: 0; }
+    .menu-item-link:hover { background: none; }
+    .menu-item-container:hover { background: var(--sidebar-hover); }
+    .active-route-container { background: var(--sidebar-active); }
+    a.active-route { color: var(--nav-ink); font-weight: 600; }
+    .plus-icon, .expand-icon, .book-count, .entity-menu-button button, .version-text, .version-link {
+      color: var(--nav-muted);
+    }
+    .entity-menu-button button, .book-count { font: 400 12px 'Segoe UI', sans-serif; }
+    .layout-menuitem-icon { font-size: 17px; }
+  }
+  @media (max-width: 600px) {
+    --header-height: 60px;
+  }
+}
+
+.paper .layout-wrapper {
+  --nav-input: #f0efe9;
+  --sidebar-panel: #f5f4ed;
+  --sidebar-active: color-mix(in srgb, var(--primary-color) 10%, var(--sidebar-panel));
+}
+
+html.paper.p-dark {
+  color-scheme: light;
+  --p-text-color: var(--p-surface-0);
+  --p-text-hover-color: var(--p-surface-100);
+  --p-form-field-background: var(--p-surface-900);
+  --p-form-field-color: var(--p-surface-0);
+  --p-form-field-placeholder-color: var(--p-surface-400);
+  --p-overlay-modal-background: var(--p-surface-900);
+  --p-overlay-popover-background: var(--p-surface-900);
+  --p-overlay-select-background: var(--p-surface-900);
+  --p-button-primary-color: #fff;
+  --p-button-primary-hover-color: #fff;
+  --p-button-primary-active-color: #fff;
+  --p-primary-contrast-color: #fff;
+  --p-highlight-color: var(--text-color);
+  --p-highlight-focus-color: var(--text-color);
+  --p-mask-background: #0c201855;
+  --p-focus-ring-color: var(--primary-color);
+  --font-family: 'Segoe UI', sans-serif;
+
+}
+
+html.p-dark {
+  .p-dialog, .p-popover, .p-menu, .p-tieredmenu, .p-select-overlay {
+    color: var(--text-color);
+    border-color: var(--border-color);
+    border-radius: 14px;
+    box-shadow: 0 15px 48px #13281e22, 0 2px 6px #13281e10;
+  }
+  .p-dialog-title { font: 500 25px Georgia, serif; letter-spacing: -.03em; }
+  .p-button { border-radius: 9px; }
+  .p-button-rounded { border-radius: 50%; }
+  .p-inputtext, .p-select { border-radius: 9px; }
+  .layout-main {
+    .book-browser-header, .browse-header, .settings-header {
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      padding-inline: 0;
+    }
+    .entity-title, .browse-title, .settings-title {
+      color: var(--nav-ink);
+      background: none;
+      -webkit-text-fill-color: currentColor;
+      font: 500 clamp(23px, 2.4vw, 36px)/1.14 Georgia, serif;
+      letter-spacing: -.035em;
+    }
+    .book-browser-header .topbar-item {
+      background: transparent;
+      border-radius: 50%;
+      border-color: var(--nav-border);
+      &:hover { background: var(--sidebar-hover); }
+      i { font-size: 15px; }
+    }
+    .book-browser-header .toolbar-icons { gap: 8px; }
+    .book-browser-header .search-input { min-width: 0; width: clamp(140px, 15vw, 255px); border-radius: 25px; }
+    .book-filter-container {
+      background: var(--sidebar-panel);
+      .p-accordionheader, .p-accordioncontent-content { background: transparent; }
+      .p-badge { background: var(--sidebar-active); color: var(--nav-ink); }
+      .filter-title { font: 500 21px Georgia, serif; }
+      .filter-row.active { font-weight: 700; }
+    }
+    .book-browser-main .book-card {
+      background: transparent;
+      box-shadow: none;
+      .book-cover, .cover-container { border-radius: 3px 7px 7px 3px; }
+      .cover-container { box-shadow: 0 2px 5px #14271e22; }
+      .book-type-pill-overlay { background: #193329e6; color: #fffaf0; }
+      .book-title { text-align: left; font-size: 13px; }
+      .book-title-container { padding: 2px 0; }
+      .read-status-indicator { margin-left: 1px; }
+    }
+    .virtual-scroller { scrollbar-color: var(--p-surface-600) transparent; }
+    .series-card .card-actions .p-button { color: var(--primary-color); }
+    .series-card .series-title { font: 600 15px 'Segoe UI', sans-serif; }
+    .series-card .series-authors { font-size: 13px; }
+    .filter-list .cdk-virtual-scroll-content-wrapper { max-width: 100%; }
+    .browse-controls button { background: var(--nav-input); color: var(--nav-ink); }
+    @media (max-width: 767px) {
+      .entity-title { font-size: 19px; }
+      .book-browser-header .toolbar-icons { gap: 3px; }
+    }
+    @media (max-width: 991px) {
+      .filter-overlay-container { top: var(--header-height); }
+    }
+  }
+}
+
+// Unfilled icons follow the user's palette, including overlays mounted on body.
+// Preserve contrast on filled buttons and the status colors of warnings.
+html.p-dark {
+  .pi::before { color: var(--icon-color, var(--primary-color)); }
+  .p-button:not(.p-button-outlined, .p-button-text, .p-button-link),
+  .p-message, .p-toast, .p-tag, .p-badge, .warning-notice, .p-rating,
+  .pi-exclamation-triangle, .pi-exclamation-circle {
+    --icon-color: currentColor;
+  }
+  .p-menu-item-icon, .p-tieredmenu-item-icon { color: var(--primary-color); }
+  .brand svg, .drawer-header span::before { color: var(--primary-color); }
+  .p-dialog.dashboard-editor-dialog {
+    max-width: 610px;
+    border-radius: 20px;
+    border: 1px solid color-mix(in srgb, var(--text-color) 12%, transparent);
+    box-shadow: 0 30px 90px #0004, 0 5px 16px #0002;
+    overflow: hidden;
+  }
+  .settings-panel .settings-title {
+    font-size: 32px;
+    margin: 0 0 8px;
+    .pi { display: none; }
+  }
+  .settings-panel .settings-description { margin: 0; }
+}

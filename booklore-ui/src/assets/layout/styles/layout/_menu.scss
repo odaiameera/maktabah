@@ -1,23 +1,112 @@
 @use "mixins";
 @use "variables";
 
-.layout-sidebar {
+// Both layers are fixed. Opening navigation never resizes the page beneath it.
+.layout-mask {
   position: fixed;
-  width: var(--sidebar-width, 225px);
-  height: calc(100dvh - 6.1rem);
-  z-index: 999;
-  overflow-y: auto;
-  user-select: none;
-  top: 5rem;
-  left: 1.1rem;
-  transition: transform variables.$transitionDuration, left variables.$transitionDuration;
-  background-color: var(--card-background);
-  border: 1px solid var(--p-content-border-color);
-  border-radius: variables.$borderRadius;
-  padding: 0.5rem 0.8rem 0.5rem 1.35rem;
-  box-shadow: 0px 3px 5px rgba(0, 0, 0, .02), 0px 0px 2px rgba(0, 0, 0, .05), 0px 1px 4px rgba(0, 0, 0, .08);
+  inset: 0;
+  z-index: 998;
+  border: 0;
+  padding: 0;
+  background: rgb(5 8 10 / 60%);
+  opacity: 0;
+  pointer-events: none;
+  cursor: default;
+  touch-action: none;
 }
 
+.layout-sidebar {
+  --drawer-width: min(292px, 100vw);
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 999;
+  width: var(--drawer-width);
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  user-select: none;
+  transform: translate3d(calc(-1 * var(--drawer-width)), 0, 0);
+
+  nav {
+    flex: 1;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    padding: 10px 18px 22px;
+    scrollbar-width: thin;
+  }
+}
+
+.drawer-header {
+  // Counter the panel motion so the mark stays aligned with the top bar.
+  transform: translate3d(var(--drawer-width), 0, 0);
+  display: flex;
+  align-items: center;
+  flex: 0 0 var(--header-height);
+  gap: 16px;
+  padding-left: 22px;
+  border-bottom: 1px solid var(--nav-border);
+  font: 600 27px Georgia, serif;
+  letter-spacing: -.05em;
+
+  span {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    &::before {
+      content: '';
+      width: 36px;
+      height: 36px;
+      background: currentColor;
+      mask: url('/assets/maktabah.svg') center / contain no-repeat;
+    }
+  }
+}
+
+.drawer-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: inherit;
+  background: transparent;
+  &:hover { background: var(--sidebar-hover); }
+  &:focus-visible { outline: 2px solid currentColor; }
+}
+
+.drawer-open {
+  .layout-mask {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .layout-sidebar, .drawer-header {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .layout-mask {
+    will-change: opacity;
+    transition: opacity 220ms ease-in-out;
+  }
+  .layout-sidebar, .drawer-header {
+    will-change: transform;
+    transition: transform 220ms cubic-bezier(.36, .02, .26, 1);
+  }
+  .drawer-open {
+    .layout-mask { transition-duration: 300ms; }
+    .layout-sidebar, .drawer-header {
+      transition: transform 350ms cubic-bezier(.27, .68, .16, 1);
+      // A critically damped spring, sampled over 350ms. Both transforms use
+      // the same curve to keep the wordmark stationary.
+      transition-timing-function: linear(
+        0, .0334, .1113, .2097, .3138, .4147, .5077, .5906, .6627, .7242,
+        .776, .8192, .8548, .884, .9077, .9269, .9424, .9548, .9647, .9726,
+        .9788, .9838, .9877, .9908, .9932, .9951, .9966, .9978, .9987, .9994, 1
+      );
+    }
+  }
+}
 
 .layout-menu {
   margin: 0;

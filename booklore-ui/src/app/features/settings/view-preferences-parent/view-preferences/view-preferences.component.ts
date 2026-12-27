@@ -4,7 +4,7 @@ import {Button} from 'primeng/button';
 import {MessageService} from 'primeng/api';
 import {Select} from 'primeng/select';
 import {TableModule} from 'primeng/table';
-import {DEFAULT_VISIBLE_SORT_FIELDS, SortCriterion, User, UserService} from '../../user-management/user.service';
+import {DEFAULT_VISIBLE_SORT_FIELDS, EntityViewPreferenceOverride, SortCriterion, User, UserService} from '../../user-management/user.service';
 import {LibraryService} from '../../../book/service/library.service';
 import {ShelfService} from '../../../book/service/shelf.service';
 import {MagicShelfService} from '../../../magic-shelf/service/magic-shelf.service';
@@ -19,6 +19,8 @@ import {SortDirection, SortOption} from '../../../book/model/sort.model';
 import {MultiSortPopoverComponent} from '../../../book/components/book-browser/sorting/multi-sort-popover/multi-sort-popover.component';
 import {Popover} from 'primeng/popover';
 import {CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray} from '@angular/cdk/drag-drop';
+
+type EntityType = EntityViewPreferenceOverride['entityType'];
 
 @Component({
   selector: 'app-view-preferences',
@@ -77,13 +79,15 @@ export class ViewPreferencesComponent implements OnInit, OnDestroy {
 
   sortOptions: {label: string; field: string; translationKey: string}[] = [];
 
-  entityTypeOptions: {label: string; value: string; translationKey: string}[] = [];
+  private entityTypeOptions: {label: string; value: EntityType}[] = [];
 
   viewModeOptions: {label: string; value: string; translationKey: string}[] = [];
 
-  libraryOptions: { label: string; value: number }[] = [];
-  shelfOptions: { label: string; value: number }[] = [];
-  magicShelfOptions: { label: string; value: number }[] = [];
+  private readonly entities: Record<EntityType, {label: string; value: number}[]> = {
+    LIBRARY: [],
+    SHELF: [],
+    MAGIC_SHELF: []
+  };
 
   selectedSort: string = 'title';
   selectedSortDir: 'ASC' | 'DESC' = 'ASC';
@@ -104,8 +108,8 @@ export class ViewPreferencesComponent implements OnInit, OnDestroy {
   private readonly sortFieldList = viewChild<ElementRef<HTMLElement>>('sortFieldList');
 
   overrides: {
-    entityType: 'LIBRARY' | 'SHELF' | 'MAGIC_SHELF';
-    library: number;
+    entityType: EntityType;
+    entityId: number;
     sort: string;
     sortDir: 'ASC' | 'DESC';
     sortCriteria: SortCriterion[];
@@ -179,7 +183,7 @@ export class ViewPreferencesComponent implements OnInit, OnDestroy {
           : [{field: o.preferences.sortKey, direction: o.preferences.sortDir ?? 'ASC'} as SortCriterion];
         return {
           entityType: o.entityType,
-          library: o.entityId,
+          entityId: o.entityId,
           sort: o.preferences.sortKey,
           sortDir: o.preferences.sortDir ?? 'ASC',
           sortCriteria: sc,
@@ -188,17 +192,17 @@ export class ViewPreferencesComponent implements OnInit, OnDestroy {
         };
       });
 
-      this.libraryOptions = (librariesState.libraries ?? []).filter(lib => lib.id !== undefined).map(lib => ({
+      this.entities.LIBRARY = (librariesState.libraries ?? []).filter(lib => lib.id !== undefined).map(lib => ({
         label: lib.name,
         value: lib.id!
       }));
 
-      this.shelfOptions = (shelfState?.shelves ?? []).filter(s => s.id !== undefined).map(s => ({
+      this.entities.SHELF = (shelfState?.shelves ?? []).filter(s => s.id !== undefined).map(s => ({
         label: s.name,
         value: s.id!
       }));
 
-      this.magicShelfOptions = (magicState?.shelves ?? []).filter(s => s.id !== undefined).map(s => ({
+      this.entities.MAGIC_SHELF = (magicState?.shelves ?? []).filter(s => s.id !== undefined).map(s => ({
         label: s.name,
         value: s.id!
       }));
@@ -212,9 +216,9 @@ export class ViewPreferencesComponent implements OnInit, OnDestroy {
       translationKey: o.translationKey
     }));
     this.entityTypeOptions = [
-      {label: this.t.translate('settingsView.librarySort.entityLibrary'), value: 'LIBRARY', translationKey: 'entityLibrary'},
-      {label: this.t.translate('settingsView.librarySort.entityShelf'), value: 'SHELF', translationKey: 'entityShelf'},
-      {label: this.t.translate('settingsView.librarySort.entityMagicShelf'), value: 'MAGIC_SHELF', translationKey: 'entityMagicShelf'}
+      {label: this.t.translate('settingsView.librarySort.entityLibrary'), value: 'LIBRARY'},
+      {label: this.t.translate('settingsView.librarySort.entityShelf'), value: 'SHELF'},
+      {label: this.t.translate('settingsView.librarySort.entityMagicShelf'), value: 'MAGIC_SHELF'}
     ];
     this.viewModeOptions = [
       {label: this.t.translate('settingsView.librarySort.viewGrid'), value: 'GRID', translationKey: 'viewGrid'},
@@ -227,51 +231,50 @@ export class ViewPreferencesComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  getAvailableEntities(index: number, type: 'LIBRARY' | 'SHELF' | 'MAGIC_SHELF') {
-    const selected = this.overrides.map((o, i) => i !== index ? o.library : null);
-    let source: { label: string; value: number }[];
-    switch (type) {
-      case 'LIBRARY':
-        source = this.libraryOptions;
-        break;
-      case 'SHELF':
-        source = this.shelfOptions;
-        break;
-      case 'MAGIC_SHELF':
-        source = this.magicShelfOptions;
-        break;
-      default:
-        source = [];
-    }
-    return source.filter(opt => !selected.includes(opt.value) || this.overrides[index]?.library === opt.value);
+  getAvailableEntities(type: EntityType, index?: number) {
+    // IDs can overlap across libraries, shelves and magic shelves.
+    const used = new Set(this.overrides
+      .filter((entry, i) => i !== index && entry.entityType === type)
+      .map(entry => entry.entityId));
+    return this.entities[type].filter(entity => !used.has(entity.value));
   }
 
-  get availableLibraries() {
-    const used = new Set(this.overrides.map(o => `${o.entityType}_${o.library}`));
+  getOverrideTypes(index: number) {
+    return this.entityTypeOptions.map(option => ({
+      ...option,
+      disabled: option.value !== this.overrides[index].entityType && !this.getAvailableEntities(option.value).length
+    }));
+  }
 
-    const withEntityType = (options: { label: string; value: number }[], entityType: 'LIBRARY' | 'SHELF' | 'MAGIC_SHELF') =>
-      options.map(opt => ({...opt, entityType}));
+  changeOverrideType(index: number, type: EntityType): void {
+    const row = this.overrides[index];
+    if (row.entityType === type) return;
+    const [entity] = this.getAvailableEntities(type);
+    if (!entity) return;
+    row.entityType = type;
+    row.entityId = entity.value;
+  }
 
-    return [...withEntityType(this.libraryOptions, 'LIBRARY'),
-      ...withEntityType(this.shelfOptions, 'SHELF'),
-      ...withEntityType(this.magicShelfOptions, 'MAGIC_SHELF')]
-      .filter(opt => !used.has(`${opt.entityType}_${opt.value}`));
+  get nextOverride() {
+    for (const {value: entityType} of this.entityTypeOptions) {
+      const [entity] = this.getAvailableEntities(entityType);
+      if (entity) return {entityType, entityId: entity.value};
+    }
+    return undefined;
   }
 
   addOverride(): void {
-    const next = this.availableLibraries[0];
-    if (next) {
-      const defaultCriteria: SortCriterion[] = [{field: 'title', direction: 'ASC'}];
-      this.overrides.push({
-        entityType: next.entityType,
-        library: next.value,
-        sort: 'title',
-        sortDir: 'ASC',
-        sortCriteria: defaultCriteria,
-        sortCriteriaAsOptions: this.toSortOptions(defaultCriteria),
-        view: 'GRID'
-      });
-    }
+    const next = this.nextOverride;
+    if (!next) return;
+    const defaultCriteria: SortCriterion[] = [{field: 'title', direction: 'ASC'}];
+    this.overrides.push({
+      ...next,
+      sort: 'title',
+      sortDir: 'ASC',
+      sortCriteria: defaultCriteria,
+      sortCriteriaAsOptions: this.toSortOptions(defaultCriteria),
+      view: 'GRID'
+    });
   }
 
   removeOverride(index: number): void {
@@ -374,12 +377,12 @@ export class ViewPreferencesComponent implements OnInit, OnDestroy {
 
     prefs.overrides = this.overrides.map(o => {
       const existing = prefs.overrides?.find(p =>
-        p.entityId === o.library && p.entityType === o.entityType
+        p.entityId === o.entityId && p.entityType === o.entityType
       )?.preferences;
 
       return {
         entityType: o.entityType,
-        entityId: o.library,
+        entityId: o.entityId,
         preferences: {
           sortKey: o.sortCriteria[0]?.field ?? o.sort,
           sortDir: o.sortCriteria[0]?.direction ?? o.sortDir,

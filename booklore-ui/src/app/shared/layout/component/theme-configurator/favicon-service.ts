@@ -3,11 +3,13 @@ import {Injectable} from '@angular/core';
 @Injectable({providedIn: 'root'})
 export class FaviconService {
   private svgTemplate = (color: string) => `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 126 126" fill="currentColor">
-      <path d="M59 4.79297C71.5051 11.5557 80 24.7854 80 40C80 40.5959 79.987 41.1888 79.9609 41.7783C79.8609 44.0406 81.7355 46 84 46C106.091 46 124 63.9086 124 86C124 108.091 106.091 126 84 126H10C4.47715 126 0 121.523 0 116V39.0068L0.0126953 38.9941C0.357624 25.0252 7.86506 12.8347 19 5.95215V63.832C19 64.8345 20.0676 65.4391 20.9121 64.9902L21.0771 64.8867L38.2227 52.3428C38.6819 52.0068 39.3064 52.0068 39.7656 52.3428L56.9229 64.8945L57.0879 64.998C57.9324 65.447 59 64.8423 59 63.8398V4.79297Z" fill="${color}"/>
-      <path d="M40 0C43.8745 0 47.6199 0.552381 51.1631 1.58008V50.9697L44.3926 46.0176L44.0879 45.8037C40.9061 43.6679 36.7098 43.7393 33.5957 46.0176L26.8369 50.9619V2.21875C30.9593 0.782634 35.3881 0 40 0Z" fill="white"/>
-    </svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="${color}" aria-hidden="true">
+        <path d="M3 11c6 0 11 2 15 6v18C14 31 9 29 3 29zm34 0c-6 0-11 2-15 6v18c4-4 9-6 15-6z"/>
+        <path d="M20 3c-3 3-4 6 0 11 4-5 3-8 0-11ZM7 4c1 5 5 6 9 8C15 7 11 5 7 4Zm26 0c-1 5-5 6-9 8 1-5 5-7 9-8Z"/>
+      </svg>
   `;
+
+  private currentUrl?: string;
 
   updateFavicon(color: string) {
     const svg = this.svgTemplate(color);
@@ -23,5 +25,7 @@ export class FaviconService {
 
     favicon.type = 'image/svg+xml';
     favicon.href = url;
+    if (this.currentUrl) URL.revokeObjectURL(this.currentUrl);
+    this.currentUrl = url;
   }
 }

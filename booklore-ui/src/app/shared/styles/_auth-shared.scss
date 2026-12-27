@@ -1,134 +1,65 @@
 @mixin auth-container {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100vh;
-  min-width: 100vw;
-  overflow: hidden;
-  background: linear-gradient(135deg, var(--primary-color) 0%, #1e3a8a 50%, #0f172a 100%);
-  position: relative;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: -50%;
-    left: -50%;
-    width: 200%;
-    height: 200%;
-    background: radial-gradient(circle, rgba(59, 130, 246, 0.1) 0%, transparent 70%);
-    animation: float 20s ease-in-out infinite;
-  }
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 3rem 1rem;
+  background: linear-gradient(#1b30281a, #10271e55), url('/assets/images/reading-lake.png') 62% center / cover #213f30;
 }
 
-@mixin auth-card-wrapper($max-width: 500px, $margin-top: -6rem) {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  margin-top: $margin-top;
-  width: 90%;
-  max-width: $max-width;
-  position: relative;
-  z-index: 1;
-  animation: slideUp 0.6s ease-out;
-
-  @media (max-width: 640px) {
-    width: 95%;
-    margin-top: calc($margin-top / 2);
-  }
+@mixin auth-card-wrapper($max-width: 500px, $margin-top: 0) {
+  width: min(100%, $max-width);
+  min-width: 0;
 }
 
 @mixin auth-card-border {
-  width: 100%;
-  border-radius: 2rem;
-  padding: 2px;
-  background: linear-gradient(135deg, var(--primary-color) 0%, rgba(59, 130, 246, 0.3) 50%, transparent 100%);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
-  transition: all 0.3s ease;
-
-  &:hover {
-    box-shadow: 0 25px 70px rgba(0, 0, 0, 0.5);
-    transform: translateY(-2px);
-  }
+  box-shadow: 0 16px 70px #1129214d;
+  border-radius: 22px;
 }
 
 @mixin auth-card {
-  width: 100%;
-  background: rgba(17, 24, 39, 0.95);
-  backdrop-filter: blur(20px);
-  border-radius: calc(2rem - 2px);
-  padding: 3rem 2.5rem;
-
-  @media (max-width: 640px) {
-    padding: 2rem 1.5rem;
-  }
+  background: var(--ground-background);
+  border-radius: 22px;
+  padding: clamp(24px, 5vw, 44px);
+  font-family: 'Segoe UI', sans-serif;
 }
 
 @mixin auth-header {
   text-align: center;
-  margin-bottom: 2.5rem;
+  margin-bottom: 2rem;
 }
 
 @mixin auth-logo {
-  margin-bottom: 1.5rem;
-  animation: pulse 2s ease-in-out infinite;
+  margin-bottom: 1rem;
 }
 
 @mixin auth-logo-icon {
-  width: 4rem;
-  height: 4rem;
+  width: 52px;
+  height: 52px;
   margin: 0 auto;
-  filter: drop-shadow(0 4px 12px rgba(59, 130, 246, 0.4));
-  transition: transform 0.3s ease;
-
-  &:hover {
-    transform: scale(1.1) rotate(5deg);
-  }
+  background: #e6ecdc;
+  padding: 8px;
+  border-radius: 16px;
 }
 
 @mixin auth-icon-circle {
-  width: 4rem;
-  height: 4rem;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--primary-color) 0%, #2563eb 100%);
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
-  transition: transform 0.3s ease;
+  @include auth-logo-icon;
+  color: #234531;
+  display: grid;
+  place-items: center;
 
-  i {
-    font-size: 1.75rem;
-    color: white;
-  }
-
-  &:hover {
-    transform: scale(1.1) rotate(5deg);
-  }
+  i { font-size: 22px; }
 }
 
 @mixin auth-title {
-  font-size: 2rem;
-  font-weight: 700;
-  margin-bottom: 0.5rem;
-  background: linear-gradient(135deg, #ffffff 0%, var(--primary-color) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-
-  @media (max-width: 640px) {
-    font-size: 1.75rem;
-  }
+  color: var(--text-color);
+  font: 500 clamp(26px, 4vw, 36px)/1.16 Georgia, serif;
+  letter-spacing: -.035em;
+  margin-bottom: 9px;
 }
 
 @mixin auth-subtitle {
-  font-size: 0.95rem;
-  color: rgba(255, 255, 255, 0.7);
-  font-weight: 400;
-  line-height: 1.5;
-  max-width: 400px;
-  margin: 0 auto;
+  color: var(--text-color-secondary);
+  font-size: 15px;
 }
 
 @mixin auth-form($gap: 1.25rem) {
@@ -149,7 +80,7 @@
   gap: 0.5rem;
   font-size: 0.95rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--text-color);
 
   i {
     color: var(--primary-color);
@@ -161,7 +92,7 @@
   transition: all 0.3s ease;
 
   &:focus {
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    box-shadow: 0 0 0 3px rgba(32, 70, 52, 0.2);
   }
 }
 
@@ -187,12 +118,13 @@
     font-size: 1rem;
     font-weight: 600;
     transition: all 0.3s ease;
-    background: linear-gradient(135deg, var(--primary-color) 0%, #2563eb 100%);
+    background: #254c3c;
+    color: #fff;
     border: none;
 
     &:hover:not(:disabled) {
       transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(59, 130, 246, 0.4);
+      box-shadow: 0 8px 24px rgba(32, 70, 52, 0.4);
     }
 
     &:active:not(:disabled) {
@@ -218,44 +150,12 @@
   animation: successPulse 0.5s ease-out;
 }
 
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @keyframes fadeIn {
   from {
     opacity: 0;
   }
   to {
     opacity: 1;
-  }
-}
-
-@keyframes float {
-  0%, 100% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-  33% {
-    transform: translate(30px, -30px) rotate(120deg);
-  }
-  66% {
-    transform: translate(-20px, 20px) rotate(240deg);
-  }
-}
-
-@keyframes pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.8;
   }
 }
 
@@ -284,4 +184,3 @@
     transform: scale(1);
   }
 }
-

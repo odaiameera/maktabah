@@ -1,0 +1,291 @@
+// Load just the font. Lucide's bundled CSS also targets unrelated icon-* classes.
+@font-face {
+  font-family: 'Maktabah Lucide';
+  src: url('../../../../../node_modules/lucide-static/font/lucide.woff2') format('woff2');
+  font-display: block;
+}
+
+// PrimeIcons names are also stored on shelves and libraries. Keep the existing
+// class names and leave brands, filled states and unmatched glyphs to PrimeIcons.
+// Codepoints from lucide-static@1.96.0/font/codepoints.json. The Lucide name
+// matches the key unless an alias is given alongside it. Recheck on upgrades.
+$icons: (
+  'address-book': '\e09c', // contact
+  'align-center': '\e182',
+  'align-justify': '\e184',
+  'align-left': '\e185',
+  'align-right': '\e183',
+  'angle-double-down': '\e071', // chevrons-down
+  'angle-double-left': '\e072', // chevrons-left
+  'angle-double-right': '\e073', // chevrons-right
+  'angle-double-up': '\e074', // chevrons-up
+  'angle-down': '\e06d', // chevron-down
+  'angle-left': '\e06e', // chevron-left
+  'angle-right': '\e06f', // chevron-right
+  'angle-up': '\e070', // chevron-up
+  'arrow-circle-down': '\e078', // circle-arrow-down
+  'arrow-circle-left': '\e079', // circle-arrow-left
+  'arrow-circle-right': '\e07a', // circle-arrow-right
+  'arrow-circle-up': '\e07b', // circle-arrow-up
+  'arrow-down': '\e042',
+  'arrow-down-left': '\e043',
+  'arrow-down-left-and-arrow-up-right-to-center': '\e11b', // minimize-2
+  'arrow-down-right': '\e045',
+  'arrow-left': '\e048',
+  'arrow-right': '\e049',
+  'arrow-right-arrow-left': '\e417', // arrow-right-left
+  'arrow-up': '\e04a',
+  'arrow-up-left': '\e04b',
+  'arrow-up-right': '\e04d',
+  'arrow-up-right-and-arrow-down-left-from-center': '\e113', // maximize-2
+  'arrows-alt': '\e121', // move
+  'arrows-h': '\e1c6', // move-horizontal
+  'arrows-v': '\e1c7', // move-vertical
+  'asterisk': '\e1ef',
+  'at': '\e04e', // at-sign
+  'backward': '\e147', // rewind
+  'ban': '\e051',
+  'barcode': '\e533',
+  'bars': '\e115', // menu
+  'bell': '\e059',
+  'bell-slash': '\e05a', // bell-off
+  'bolt': '\e1b4', // zap
+  'book': '\e05f', // book-open
+  'bookmark': '\e060',
+  'box': '\e061',
+  'briefcase': '\e062',
+  'building': '\e1cc',
+  'building-columns': '\e23a', // landmark
+  'bullseye': '\e180', // target
+  'calculator': '\e1bc',
+  'calendar': '\e063',
+  'calendar-clock': '\e304',
+  'calendar-minus': '\e2ba',
+  'calendar-plus': '\e2bc',
+  'calendar-times': '\e2be', // calendar-x
+  'camera': '\e064',
+  'car': '\e1d5',
+  'cart-minus': '\e752', // shopping-cart-minus
+  'cart-plus': '\e753', // shopping-cart-plus
+  'chart-bar': '\e2a3', // chart-column
+  'chart-line': '\e2a5',
+  'chart-pie': '\e06b',
+  'chart-scatter': '\e48a',
+  'check': '\e06c',
+  'check-circle': '\e226', // circle-check
+  'check-square': '\e559', // square-check
+  'chevron-circle-down': '\e4dd', // circle-chevron-down
+  'chevron-circle-left': '\e4de', // circle-chevron-left
+  'chevron-circle-right': '\e4df', // circle-chevron-right
+  'chevron-circle-up': '\e4e0', // circle-chevron-up
+  'chevron-down': '\e06d',
+  'chevron-left': '\e06e',
+  'chevron-right': '\e06f',
+  'chevron-up': '\e070',
+  'circle': '\e076',
+  'clipboard': '\e085',
+  'clock': '\e087',
+  'clone': '\e09e', // copy
+  'cloud': '\e088',
+  'cloud-download': '\e089',
+  'cloud-upload': '\e091',
+  'code': '\e093',
+  'cog': '\e154', // settings
+  'comment': '\e117', // message-square
+  'comments': '\e40d', // messages-square
+  'compass': '\e09b',
+  'copy': '\e09e',
+  'credit-card': '\e0aa',
+  'crown': '\e1d6',
+  'database': '\e0ad',
+  'delete-left': '\e0ae', // delete
+  'desktop': '\e11d', // monitor
+  'directions': '\e540', // signpost
+  'directions-alt': '\e541', // signpost-big
+  'dollar': '\e0b1', // dollar-sign
+  'download': '\e0b2',
+  'eject': '\e733',
+  'ellipsis-h': '\e0b6', // ellipsis
+  'ellipsis-v': '\e0b7', // ellipsis-vertical
+  'envelope': '\e10f', // mail
+  'equals': '\e1bd', // equal
+  'eraser': '\e28f',
+  'euro': '\e0b8',
+  'exclamation-circle': '\e077', // circle-alert
+  'exclamation-triangle': '\e193', // triangle-alert
+  'expand': '\e21a',
+  'external-link': '\e0b9',
+  'eye': '\e0ba',
+  'eye-slash': '\e0bb', // eye-off
+  'face-smile': '\e164', // smile
+  'fast-backward': '\e147', // rewind
+  'fast-forward': '\e0bd',
+  'file': '\e0c0',
+  'file-arrow-up': '\e32a', // file-up
+  'file-check': '\e0c1',
+  'file-edit': '\e31f',
+  'file-export': '\e0c8', // file-output
+  'file-image': '\e31c',
+  'file-import': '\e0c5', // file-input
+  'file-o': '\e0c0', // file
+  'file-pdf': '\e0cc', // file-text
+  'file-plus': '\e0c9',
+  'filter': '\e0dc',
+  'filter-slash': '\e3b5', // funnel-x
+  'flag': '\e0d1',
+  'folder': '\e0d7',
+  'folder-open': '\e247',
+  'folder-plus': '\e0d9',
+  'forward': '\e0bd', // fast-forward
+  'gauge': '\e1bf',
+  'gift': '\e0e1',
+  'globe': '\e0e8',
+  'graduation-cap': '\e234',
+  'grip-vertical': '\e0eb',
+  'hammer': '\e0ec',
+  'hashtag': '\e0ef', // hash
+  'headphones': '\e0f1',
+  'heart': '\e0f2',
+  'highlighter': '\e0f4',
+  'history': '\e1f5',
+  'home': '\e0f5', // house
+  'hourglass': '\e296',
+  'id-card': '\e617',
+  'image': '\e0f6',
+  'images': '\e5c4',
+  'inbox': '\e0f7',
+  'indian-rupee': '\e0f8',
+  'info': '\e0f9',
+  'info-circle': '\e0f9', // info
+  'key': '\e0fd',
+  'language': '\e0fe', // languages
+  'lightbulb': '\e1c2',
+  'link': '\e102',
+  'list': '\e106',
+  'list-check': '\e5fa',
+  'lock': '\e10b',
+  'lock-open': '\e10c',
+  'map': '\e110',
+  'map-marker': '\e111', // map-pin
+  'mars': '\e641',
+  'megaphone': '\e235',
+  'microchip': '\e61a',
+  'microchip-ai': '\e7a9', // cpu-ai
+  'microphone': '\e118', // mic
+  'minus': '\e11c',
+  'minus-circle': '\e07e',
+  'mobile': '\e163', // smartphone
+  'money-bill': '\e052', // banknote
+  'moon': '\e11e',
+  'objects-column': '\e099', // columns-3
+  'palette': '\e1dd',
+  'paperclip': '\e12d',
+  'pause': '\e12e',
+  'pause-circle': '\e07f',
+  'pen-to-square': '\e172', // square-pen
+  'pencil': '\e1f9',
+  'percentage': '\e132', // percent
+  'phone': '\e133',
+  'play': '\e13c',
+  'play-circle': '\e080',
+  'plus': '\e13d',
+  'plus-circle': '\e081',
+  'pound': '\e13f', // pound-sterling
+  'power-off': '\e209',
+  'print': '\e141', // printer
+  'qrcode': '\e1df', // qr-code
+  'question': '\e082', // circle-question-mark
+  'question-circle': '\e082', // circle-question-mark
+  'receipt': '\e3d3',
+  'refresh': '\e145', // refresh-cw
+  'replay': '\e148', // rotate-ccw
+  'reply': '\e22a',
+  'save': '\e14d',
+  'search': '\e151',
+  'search-minus': '\e1b7', // zoom-out
+  'search-plus': '\e1b6', // zoom-in
+  'send': '\e152',
+  'server': '\e153',
+  'share-alt': '\e156', // share-2
+  'shield': '\e158',
+  'shop': '\e3e4', // store
+  'shopping-bag': '\e15b',
+  'shopping-cart': '\e15c',
+  'sign-in': '\e10d', // log-in
+  'sign-out': '\e10e', // log-out
+  'sitemap': '\e125', // network
+  'sliders-h': '\e29a', // sliders-horizontal
+  'sliders-v': '\e162', // sliders-vertical
+  'sort': '\e37d', // arrow-up-down
+  'sort-alpha-down': '\e415', // arrow-down-a-z
+  'sort-alpha-down-alt': '\e416', // arrow-down-z-a
+  'sort-alpha-up': '\e41a', // arrow-up-a-z
+  'sort-alpha-up-alt': '\e41c', // arrow-up-z-a
+  'sort-alt': '\e046', // arrow-down-up
+  'sort-amount-down': '\e047', // arrow-down-wide-narrow
+  'sort-amount-down-alt': '\e044', // arrow-down-narrow-wide
+  'sort-amount-up': '\e41b', // arrow-up-wide-narrow
+  'sort-amount-up-alt': '\e04c', // arrow-up-narrow-wide
+  'sort-down': '\e06d', // chevron-down
+  'sort-numeric-down': '\e413', // arrow-down-0-1
+  'sort-numeric-down-alt': '\e414', // arrow-down-1-0
+  'sort-numeric-up': '\e418', // arrow-up-0-1
+  'sort-numeric-up-alt': '\e419', // arrow-up-1-0
+  'sort-up': '\e070', // chevron-up
+  'sparkles': '\e412',
+  'spinner': '\e10a', // loader-circle
+  'spinner-dotted': '\e109', // loader
+  'star': '\e176',
+  'step-backward': '\e3e9', // step-back
+  'step-backward-alt': '\e15f', // skip-back
+  'step-forward': '\e3ea',
+  'step-forward-alt': '\e160', // skip-forward
+  'stop': '\e167', // square
+  'stop-circle': '\e083',
+  'stopwatch': '\e1e0', // timer
+  'sun': '\e178',
+  'sync': '\e145', // refresh-cw
+  'table': '\e17d',
+  'tablet': '\e17e',
+  'tag': '\e17f',
+  'tags': '\e35c',
+  'th-large': '\e0ff', // layout-grid
+  'thumbs-down': '\e189',
+  'thumbs-up': '\e18a',
+  'thumbtack': '\e259', // pin
+  'ticket': '\e20f',
+  'times': '\e1b2', // x
+  'times-circle': '\e084', // circle-x
+  'trash': '\e18e', // trash-2
+  'trophy': '\e373',
+  'truck': '\e194',
+  'turkish-lira': '\e680',
+  'undo': '\e19b',
+  'unlock': '\e10c',
+  'upload': '\e19e',
+  'user': '\e19f',
+  'user-edit': '\e5fc', // user-pen
+  'user-minus': '\e1a1',
+  'user-plus': '\e1a2',
+  'users': '\e1a4',
+  'venus': '\e645',
+  'verified': '\e241',
+  'video': '\e1a5',
+  'volume-down': '\e1aa', // volume-1
+  'volume-off': '\e1ac', // volume-x
+  'volume-up': '\e1ab', // volume-2
+  'wallet': '\e204',
+  'warehouse': '\e3e6',
+  'wave-pulse': '\e038', // activity
+  'wifi': '\e1ae',
+  'window-maximize': '\e112', // maximize
+  'window-minimize': '\e11a', // minimize
+  'wrench': '\e1b1',
+);
+
+@each $name, $glyph in $icons {
+  .pi.pi-#{$name}::before {
+    font-family: 'Maktabah Lucide';
+    content: $glyph;
+  }
+}

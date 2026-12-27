@@ -1,12 +1,23 @@
-<div class="layout-wrapper" [ngClass]="containerClass">
-  <app-topbar></app-topbar>
-  <div class="layout-sidebar">
-    <app-sidebar></app-sidebar>
+<div class="layout-wrapper" [class.drawer-open]="drawerOpen()">
+  <app-topbar [navigationOpen]="drawerOpen()" [attr.inert]="drawerOpen() ? '' : null"
+              (navigationRequested)="openDrawer($event)" />
+  <div class="layout-main-container" [attr.inert]="drawerOpen() ? '' : null">
+    <app-layout-page class="layout-main" />
   </div>
-  <div class="layout-main-container">
-    <div class="layout-main">
-      <router-outlet></router-outlet>
+
+  <button type="button" class="layout-mask" aria-hidden="true" tabindex="-1" (click)="closeDrawer()"></button>
+  <div #drawer id="navigation-drawer" class="layout-sidebar" role="dialog" aria-modal="true"
+       [attr.aria-label]="'layout.menu.navigation' | transloco" [attr.inert]="drawerOpen() ? null : ''"
+       [cdkTrapFocus]="drawerOpen()" [cdkTrapFocusAutoCapture]="drawerOpen()">
+    <div class="drawer-header">
+      <button type="button" class="drawer-close" [attr.aria-label]="'common.close' | transloco"
+              (click)="closeDrawer()" cdkFocusInitial>
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+      <span>Maktabah</span>
     </div>
+    <nav>
+      <app-sidebar />
+    </nav>
   </div>
-  <div class="layout-mask"></div>
 </div>

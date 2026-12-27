@@ -1,35 +1,30 @@
-<ng-container *transloco="let t; prefix: 'layout.theme'">
-<div class="config-panel-content">
-
-  <div class="config-panel-colors">
-    <span class="config-panel-label">{{ t('primary') }}</span>
-    <div>
-      @for (primaryColor of primaryColors(); track primaryColor.name) {
-        <button
-          type="button"
-          [title]="primaryColor.name"
-          (click)="updateColors($event, 'primary', primaryColor)"
-          [ngClass]="{ 'active-color': primaryColor.name === selectedPrimaryColor() }"
-          [style]="{ 'background-color': primaryColor.name === 'noir' ? 'var(--text-color)' : primaryColor.palette['500'] || 'transparent' }"
-        ></button>
-      }
-    </div>
-  </div>
-
-  <div class="config-panel-colors">
-    <span class="config-panel-label">{{ t('surface') }}</span>
-    <div>
-      @for (surface of surfaces; track surface.name) {
-        <button
-          type="button"
-          [title]="surface.name"
-          (click)="updateColors($event, 'surface', surface)"
-          [ngClass]="{ 'active-color': selectedSurfaceColor() ? selectedSurfaceColor() === surface.name : surface.name === 'zinc' }"
-          [style]="{'background-color': surface.name === 'noir' ? 'var(--text-color)' : surface.palette['500'] }">
+<ng-container *transloco="let t; prefix: 'layout'">
+  <h2>{{ t('topbar.appearance') }}</h2>
+  <section aria-labelledby="primary-label">
+    <h3 id="primary-label">{{ t('theme.primary') }}</h3>
+    <div class="colors">
+      @for (ink of colors(); track ink.name) {
+        <button type="button" [attr.aria-pressed]="ink.name === theme().primary" (click)="choose({primary: ink.name})">
+          <span class="cover" [style.background-color]="ink.color" aria-hidden="true"></span>
+          {{ t('theme.colors.' + ink.name) }}
+          @if (ink.name === theme().primary) { <i class="pi pi-check" aria-hidden="true"></i> }
         </button>
       }
     </div>
-  </div>
-
-</div>
+  </section>
+  <section aria-labelledby="surface-label">
+    <h3 id="surface-label">{{ t('theme.surface') }}</h3>
+    <div class="surfaces">
+      @for (surface of surfaces; track surface.name) {
+        <button type="button" [attr.aria-pressed]="theme().surface === surface.name" (click)="choose({surface: surface.name})">
+          <span class="sample" aria-hidden="true" [style.background-color]="surface.palette[950]"
+                [style.color]="accent(theme().primary, surface.name)" [style.--line]="surface.palette[600]">
+            <span class="sample-type">Aa</span>
+            <span class="sample-lines"></span>
+          </span>
+          {{ t('theme.surfaces.' + surface.name) }}
+        </button>
+      }
+    </div>
+  </section>
 </ng-container>

@@ -65,8 +65,10 @@ export class DialogLauncherService {
 
   openDashboardSettingsDialog(): DynamicDialogRef | null {
     return this.openDialog(DashboardSettingsComponent, {
+      ariaLabelledBy: 'dashboard-editor-title',
+      closeOnEscape: true,
       showHeader: false,
-      styleClass: `${DialogSize.XL} ${DialogStyle.MINIMAL}`,
+      styleClass: `${DialogSize.MD} ${DialogStyle.MINIMAL} dashboard-editor-dialog`,
     });
   }
 

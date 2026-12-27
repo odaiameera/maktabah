@@ -1,5 +1,8 @@
 {
   "topbar": {
+    "navigation": "Toggle navigation",
+    "appearance": "Appearance",
+    "account": "Account and tools",
     "bookdrop": "Bookdrop",
     "createNewLibrary": "Create New Library",
     "uploadBook": "Upload Book",
@@ -18,6 +21,7 @@
     "readingStats": "Reading Stats"
   },
   "menu": {
+    "navigation": "Navigation",
     "home": "Home",
     "dashboard": "Dashboard",
     "allBooks": "All Books",
@@ -38,16 +42,35 @@
   },
   "theme": {
     "primary": "Primary",
-    "surface": "Surface"
+    "surface": "Surface",
+    "colors": {
+      "noir": "Noir",
+      "parchment": "Parchment",
+      "brass": "Brass",
+      "walnut": "Walnut",
+      "terracotta": "Terracotta",
+      "oxblood": "Oxblood",
+      "olive": "Olive",
+      "forest": "Forest",
+      "verdigris": "Verdigris",
+      "inkBlue": "Ink blue",
+      "indigo": "Indigo",
+      "plum": "Plum"
+    },
+    "surfaces": {
+      "light": "Light",
+      "midnight": "Midnight",
+      "black": "Black"
+    }
   },
   "uploadDialog": {
     "chooseFile": "Choose File:",
     "selectImage": "Select Image",
-    "fileNote": "Supported formats: JPEG, PNG \u2022 Maximum file size: 5 MB",
+    "fileNote": "Supported formats: JPEG, PNG • Maximum file size: 5 MB",
     "or": "OR",
     "imageUrl": "Image URL:",
     "urlPlaceholder": "Paste image URL here",
-    "urlNote": "Supported formats: JPEG, PNG \u2022 Maximum file size: 5 MB",
+    "urlNote": "Supported formats: JPEG, PNG • Maximum file size: 5 MB",
     "errorNoInput": "Please select a file or paste a URL.",
     "errorUploadFailed": "Failed to upload image.",
     "errorUploadRetry": "Upload failed. Please try again."

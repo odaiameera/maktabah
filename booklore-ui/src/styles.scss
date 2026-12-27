@@ -3,6 +3,7 @@
 
 @include meta.load-css("assets/styles/reset.scss");
 @include meta.load-css("assets/layout/styles/global.scss");
+@include meta.load-css("assets/layout/styles/layout/icons");
 
 html {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
@@ -85,3 +86,5 @@ html {
   top: auto !important;
   bottom: 0;
 }
+
+@include meta.load-css("assets/layout/styles/layout/maktabah");

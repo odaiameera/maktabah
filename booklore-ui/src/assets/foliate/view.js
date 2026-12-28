@@ -151,8 +151,8 @@ export const makeBook = async file => {
  * @param {string} [bookType] - Optional book type for alternative format (e.g., 'EPUB')
  * @returns {Promise<EPUB>} Initialized EPUB book object
  */
-export const makeStreamingBook = async (bookId, baseUrl, bookInfo, authToken = null, bookType = null) => {
-  const loader = makeStreamingLoader(bookId, baseUrl, bookInfo, authToken, bookType)
+export const makeStreamingBook = async (bookId, baseUrl, bookInfo, authToken = null, bookType = null, fileId = null) => {
+  const loader = makeStreamingLoader(bookId, baseUrl, bookInfo, authToken, bookType, fileId)
   const {EPUB} = await import('./epub.js')
   return new EPUB(loader).init()
 }

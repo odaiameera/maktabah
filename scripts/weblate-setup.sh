@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
-# Weblate Setup Script for BookLore
+# Weblate Setup Script for Maktabah
 #
 # Creates the Weblate project and all translation components via the API.
 # Run once after creating your Hosted Weblate account.
 #
 # Prerequisites:
 #   1. Get your API token from https://hosted.weblate.org/accounts/profile/#api
-#   2. Ensure your GitHub repo (booklore-app/booklore) is public (required for Libre plan)
+#   2. Ensure your GitHub repo (odaiameera/maktabah) is public (required for Libre plan)
 #
 # Usage:
 #   WEBLATE_TOKEN=your-api-token ./scripts/weblate-setup.sh
@@ -20,11 +20,11 @@ WEBLATE_URL="${WEBLATE_URL:-https://hosted.weblate.org}"
 API="${WEBLATE_URL}/api"
 TOKEN="${WEBLATE_TOKEN:?Set WEBLATE_TOKEN to your Weblate API token}"
 
-PROJECT_NAME="BookLore"
-PROJECT_SLUG="booklore"
-PROJECT_WEB="https://github.com/booklore-app/booklore"
+PROJECT_NAME="Maktabah"
+PROJECT_SLUG="maktabah"
+PROJECT_WEB="https://github.com/odaiameera/maktabah"
 
-REPO_URL="https://github.com/booklore-app/booklore.git"
+REPO_URL="https://github.com/odaiameera/maktabah.git"
 REPO_BRANCH="develop"
 FILE_BASE="booklore-ui/src/i18n"
 

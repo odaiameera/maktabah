@@ -1,4 +1,5 @@
 import {Component, inject} from '@angular/core';
+import {SourceLinkComponent} from '../source-link.component';
 import {FormBuilder, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {Router} from '@angular/router';
 import {SetupService} from './setup.service';
@@ -14,6 +15,7 @@ import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
   styleUrls: ['./setup.component.scss'],
   standalone: true,
   imports: [
+    SourceLinkComponent,
     ReactiveFormsModule,
     InputText,
     Button,

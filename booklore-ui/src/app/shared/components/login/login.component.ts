@@ -1,4 +1,5 @@
 import {Component, inject, OnInit} from '@angular/core';
+import {SourceLinkComponent} from '../source-link.component';
 import {AuthService} from '../../service/auth.service';
 import {ActivatedRoute, Router} from '@angular/router';
 import {FormsModule} from '@angular/forms';
@@ -15,6 +16,7 @@ import {OidcService} from '../../../core/security/oidc.service';
 @Component({
   selector: 'app-login',
   imports: [
+    SourceLinkComponent,
     FormsModule,
     Password,
     Button,

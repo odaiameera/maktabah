@@ -42,8 +42,9 @@
     </ul>
   </div>
 
-  @if (versionInfo) {
-    <div class="version-info" style="margin-top: auto;">
+  <div class="version-info" style="margin-top: auto;">
+    <app-source-link/>
+    @if (versionInfo) {
       <div class="version-text">
         @if (isSemanticVersion(versionInfo.current)) {
           <a
@@ -68,7 +69,7 @@
           </a>
         </div>
       }
-    </div>
-  }
+    }
+  </div>
 </div>
 </ng-container>

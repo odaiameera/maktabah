@@ -1,7 +1,9 @@
 package org.booklore.service.metadata;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.booklore.service.search.worker.SearchOutboxService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.apache.commons.lang3.tuple.Pair;
 import org.booklore.config.AppProperties;
 import org.booklore.model.MetadataClearFlags;
@@ -41,7 +43,7 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class BookMetadataUpdater {
 
     private final AuthorRepository authorRepository;
@@ -62,6 +64,8 @@ public class BookMetadataUpdater {
     private final BookReviewUpdateService bookReviewUpdateService;
     private final FileMoveService fileMoveService;
     private final SidecarMetadataWriter sidecarMetadataWriter;
+    @Autowired(required = false)
+    private SearchOutboxService searchOutboxService;
 
     @Transactional
     public void setBookMetadata(MetadataUpdateContext context) {
@@ -171,6 +175,9 @@ public class BookMetadataUpdater {
             } catch (Exception e) {
                 log.warn("Failed to move files for book ID {} after metadata update: {}", bookId, e.getMessage());
             }
+        }
+        if (searchOutboxService != null && bookId != null) {
+            searchOutboxService.enqueueBookUpsert(bookId);
         }
     }
 

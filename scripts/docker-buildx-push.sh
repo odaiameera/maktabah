@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # =======================
-# Multi-arch Docker Build & Push for Booklore
+# Multi-arch Docker Build & Push for Maktabah
 # =======================
 
 # Ensure a version/tag is passed
@@ -14,9 +14,9 @@ fi
 
 VERSION="$1"
 
-IMAGE_REF="ghcr.io/booklore-app/booklore:$VERSION"
+IMAGE_REF="ghcr.io/odaiameera/maktabah:$VERSION"
 
-echo "Building Booklore App with multi-arch version: $VERSION"
+echo "Building Maktabah App with multi-arch version: $VERSION"
 echo "Target registry image: $IMAGE_REF"
 
 # Ensure Docker Buildx builder exists and is used
@@ -26,6 +26,8 @@ docker buildx create --use --name multiarch-builder || true
 docker buildx build \
   --platform linux/amd64,linux/arm64 \
   -t "$IMAGE_REF" \
+  --build-arg APP_VERSION="$VERSION" \
+  --build-arg APP_REVISION="$(git rev-parse HEAD)" \
   --push \
   .
 

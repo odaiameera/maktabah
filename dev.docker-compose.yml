@@ -11,11 +11,18 @@ services:
       - DATABASE_PASSWORD=booklore
       - REMOTE_DEBUG_ENABLED=true
       - ALLOWED_ORIGINS=http://localhost:4200
+      - SEARCH_ENABLED=${SEARCH_ENABLED:-true}
+      - MEILISEARCH_URL=${MEILISEARCH_URL:-http://meilisearch:7700}
+      - MEILISEARCH_API_KEY=${MEILISEARCH_API_KEY:-maktabah_dev_master_key_16chars}
+      - OLLAMA_URL=${OLLAMA_URL:-http://host.docker.internal:11434}
+      - OLLAMA_EMBED_MODEL=${OLLAMA_EMBED_MODEL:-nomic-embed-text-v2-moe}
+      - SEARCH_VECTOR_DIMENSIONS=${SEARCH_VECTOR_DIMENSIONS:-256}
     stdin_open: true
     tty: true
     restart: unless-stopped
     depends_on:
       - backend_db
+      - meilisearch
     volumes:
       - './booklore-api:/booklore-api'
       - /booklore-api/build
@@ -39,6 +46,27 @@ services:
       - "${DB_PORT:-3366}:3306"
     healthcheck:
       test: [ "CMD", "mariadb-admin", "ping", "-h", "localhost", "-uroot", "-pbooklore" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.13
+    container_name: maktabah_meilisearch
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      - MEILI_ENV=production
+      - MEILI_MASTER_KEY=${MEILISEARCH_API_KEY:-maktabah_dev_master_key_16chars}
+      - MEILI_MAX_INDEXING_MEMORY=512MiB
+      - MEILI_MAX_INDEXING_THREADS=2
+      - MEILI_NO_ANALYTICS=true
+    ports:
+      - "127.0.0.1:${MEILI_PORT:-7700}:7700"
+    volumes:
+      - meili_data:/meili_data
+    healthcheck:
+      test: [ "CMD", "curl", "-fsS", "http://127.0.0.1:7700/health" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -67,3 +95,4 @@ services:
 volumes:
   node_modules:
   backend_db:
+  meili_data:

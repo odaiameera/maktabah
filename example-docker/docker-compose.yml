@@ -1,6 +1,6 @@
 services:
   booklore:
-    image: ghcr.io/booklore-app/booklore:latest
+    image: ghcr.io/odaiameera/maktabah:${MAKTABAH_TAG:-latest}
     container_name: booklore
     environment:
       - USER_ID=1000  # Modify this if the volume's ownership is not root
@@ -8,19 +8,30 @@ services:
       - TZ=Etc/UTC
       - DATABASE_URL=jdbc:mariadb://mariadb:3306/booklore   # Only modify this if you're familiar with JDBC and your database setup
       - DATABASE_USERNAME=booklore                          # Must match MYSQL_USER defined in the mariadb container
-      - DATABASE_PASSWORD=your_secure_password              # Use a strong password; must match MYSQL_PASSWORD defined in the mariadb container
+      - DATABASE_PASSWORD=${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}
+      - SEARCH_ENABLED=true                                 # Enable Maktabah unified Meilisearch + Ollama hybrid search
+      - MEILISEARCH_URL=http://meilisearch:7700             # Internal Docker network URL for Meilisearch
+      - MEILISEARCH_API_KEY=${MEILI_MASTER_KEY:?Set MEILI_MASTER_KEY}
+      - OLLAMA_URL=${OLLAMA_URL:-http://host.docker.internal:11434}
+      - OLLAMA_EMBED_MODEL=nomic-embed-text-v2-moe          # Multilingual (Arabic + English) MoE embedding model
+      - SEARCH_VECTOR_DIMENSIONS=256                        # Matryoshka float32 slice (256 or 768)
+      - SEARCH_HYBRID_ENABLED=true
       - SWAGGER_ENABLED=false                               # Enable or disable Swagger UI (API docs). Set to 'true' to allow access; 'false' to block access (recommended for production).
       - FORCE_DISABLE_OIDC=false                            # Set to 'true' to force-disable OIDC and allow internal login, regardless of UI config
       # ALLOWED_ORIGINS=                                    # Comma-separated list of allowed cross-origin URLs for CORS (e.g. https://app.example.com). Defaults to '*' (allow all) if unset. Leave empty to restrict to same-origin.
       # JAVA_TOOL_OPTIONS=-XX:+UseSerialGC -Xmx256m -XX:+UseCompactObjectHeaders -XX:+ExitOnOutOfMemoryError  # For very constrained hardware (RPi 3, 512MB RAM). Uncomment and adjust as needed.
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # For an existing Ollama container on another network, see MAKTABAH.md.
     depends_on:
       mariadb:
+        condition: service_healthy
+      meilisearch:
         condition: service_healthy
     ports:
       - "6060:6060" # HostPort:ContainerPort — container port is 6060 by default (configurable via BOOKLORE_PORT env var)
     volumes:
       - ./data:/app/data       # Application data (settings, metadata, cache, etc.). Persist this folder to retain your library state across container restarts.
-      - ./books:/books         # Primary book library folder. Mount your collection here so BookLore can access and organize your books.
+      - ./books:/books         # Primary book library folder. Mount your collection here so Maktabah can access and organize your books.
       - ./bookdrop:/bookdrop   # BookDrop folder. Files placed here are automatically detected and prepared for import.
     healthcheck:
       test: wget -q -O - http://localhost:6060/api/v1/healthcheck
@@ -37,10 +48,10 @@ services:
       - PUID=1000
       - PGID=1000
       - TZ=Etc/UTC
-      - MYSQL_ROOT_PASSWORD=super_secure_password  # Use a strong password for the database's root user, should be different from MYSQL_PASSWORD
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
       - MYSQL_DATABASE=booklore
       - MYSQL_USER=booklore                        # Must match DATABASE_USERNAME defined in the booklore container
-      - MYSQL_PASSWORD=your_secure_password        # Use a strong password; must match DATABASE_PASSWORD defined in the booklore container
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD:?Set MYSQL_PASSWORD}
     volumes:
       - ./config:/config
     restart: unless-stopped
@@ -49,3 +60,22 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.13
+    container_name: maktabah_meilisearch
+    mem_limit: 1g
+    environment:
+      - MEILI_ENV=production
+      - MEILI_MASTER_KEY=${MEILI_MASTER_KEY:?Set MEILI_MASTER_KEY}
+      - MEILI_MAX_INDEXING_MEMORY=512MiB
+      - MEILI_MAX_INDEXING_THREADS=2
+      - MEILI_NO_ANALYTICS=true
+    volumes:
+      - ./meili_data:/meili_data
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "curl", "-fsS", "http://127.0.0.1:7700/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5

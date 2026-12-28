@@ -35,8 +35,9 @@ public class EpubReaderController {
     @GetMapping("/{bookId}/info")
     public ResponseEntity<EpubBookInfo> getBookInfo(
             @Parameter(description = "ID of the book") @PathVariable Long bookId,
-            @Parameter(description = "Optional book type for alternative format (e.g., EPUB)") @RequestParam(required = false) String bookType) {
-        return ResponseEntity.ok(epubReaderService.getBookInfo(bookId, bookType));
+            @Parameter(description = "Optional book type for alternative format (e.g., EPUB)") @RequestParam(required = false) String bookType,
+            @Parameter(description = "Optional specific book file ID") @RequestParam(required = false) Long fileId) {
+        return ResponseEntity.ok(epubReaderService.getBookInfo(bookId, bookType, fileId));
     }
 
     @Operation(summary = "Get file from EPUB", description = "Retrieve a specific file from within the EPUB archive (HTML, CSS, images, fonts, etc.).")
@@ -46,6 +47,7 @@ public class EpubReaderController {
     public void getFile(
             @Parameter(description = "ID of the book") @PathVariable Long bookId,
             @Parameter(description = "Optional book type for alternative format (e.g., EPUB)") @RequestParam(required = false) String bookType,
+            @Parameter(description = "Optional specific book file ID") @RequestParam(required = false) Long fileId,
             HttpServletRequest request,
             HttpServletResponse response) throws IOException {
 
@@ -54,10 +56,10 @@ public class EpubReaderController {
         String filePath = fullPath.substring(prefix.length());
         filePath = URLDecoder.decode(filePath, StandardCharsets.UTF_8);
 
-        String contentType = epubReaderService.getContentType(bookId, bookType, filePath);
+        String contentType = epubReaderService.getContentType(bookId, bookType, fileId, filePath);
         response.setContentType(contentType);
 
-        long fileSize = epubReaderService.getFileSize(bookId, bookType, filePath);
+        long fileSize = epubReaderService.getFileSize(bookId, bookType, fileId, filePath);
         if (fileSize > 0) {
             response.setContentLengthLong(fileSize);
         }
@@ -73,7 +75,7 @@ public class EpubReaderController {
         response.setHeader("Cache-Control", "public, max-age=3600");
 
         try {
-            epubReaderService.streamFile(bookId, bookType, filePath, response.getOutputStream());
+            epubReaderService.streamFile(bookId, bookType, fileId, filePath, response.getOutputStream());
         } catch (FileNotFoundException e) {
             response.reset();
             response.sendError(HttpServletResponse.SC_NOT_FOUND);

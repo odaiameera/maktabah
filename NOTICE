@@ -1,0 +1,23 @@
+Maktabah
+
+This is a modified version of BookLore (https://github.com/booklore-app/booklore).
+Copyright 2024–2026 BookLore
+
+Modifications made December 27–28, 2026 for Maktabah include the library,
+book detail and settings interfaces, branding, hybrid search, reader links,
+indexing services and container publishing. Git history records individual
+changes. Maktabah is independent of the original project.
+
+The application is distributed under the GNU Affero General Public License
+version 3, without warranty. See LICENSE. Source, including build scripts,
+is available at https://github.com/odaiameera/maktabah. The Source code
+link in the app points to the revision used for the published image.
+
+The vocabulary at booklore-api/src/main/resources/search/nomic-v2-moe-vocab.tsv.gz
+was converted for Maktabah from the Nomic Embed Text v2 MoE tokenizer
+on December 27–28, 2026. The model weights are not bundled.
+https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe
+Apache License 2.0, see licenses/Apache-2.0.txt.
+
+Lucide icons and the icons derived from Feather retain their original
+copyright and license notices in licenses/Lucide.txt.

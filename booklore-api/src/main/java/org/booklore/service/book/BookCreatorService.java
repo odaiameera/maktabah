@@ -7,8 +7,10 @@ import org.booklore.model.enums.BookFileType;
 import org.booklore.model.enums.ComicCreatorRole;
 import org.booklore.repository.*;
 import org.booklore.service.file.FileFingerprint;
+import org.booklore.service.search.worker.SearchOutboxService;
 import org.booklore.util.FileUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -33,6 +35,9 @@ public class BookCreatorService {
 
     // Temporary storage for comic metadata DTOs during processing
     private final Map<Long, ComicMetadata> pendingComicMetadata = new ConcurrentHashMap<>();
+
+    @Autowired(required = false)
+    private SearchOutboxService searchOutboxService;
 
     public BookCreatorService(AuthorRepository authorRepository,
                               CategoryRepository categoryRepository,
@@ -197,6 +202,9 @@ public class BookCreatorService {
             if (comicDto != null) {
                 populateComicMetadataRelationships(comicMetadata, comicDto);
             }
+        }
+        if (searchOutboxService != null && bookEntity.getId() != null) {
+            searchOutboxService.enqueueBookUpsert(bookEntity.getId());
         }
     }
 

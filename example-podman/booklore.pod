@@ -1,5 +1,5 @@
 [Unit]
-Description=BookLore Pod
+Description=Maktabah Pod
 After=network-online.target
 
 [Pod]

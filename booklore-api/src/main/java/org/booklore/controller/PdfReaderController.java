@@ -24,8 +24,9 @@ public class PdfReaderController {
     @GetMapping("/{bookId}/pages")
     public List<Integer> listPages(
             @Parameter(description = "ID of the book") @PathVariable Long bookId,
-            @Parameter(description = "Optional book type for alternative format (e.g., PDF, CBX)") @RequestParam(required = false) String bookType) {
-        return pdfReaderService.getAvailablePages(bookId, bookType);
+            @Parameter(description = "Optional book type for alternative format (e.g., PDF, CBX)") @RequestParam(required = false) String bookType,
+            @Parameter(description = "Optional specific book file ID") @RequestParam(required = false) Long fileId) {
+        return pdfReaderService.getAvailablePages(bookId, bookType, fileId);
     }
 
     @Operation(summary = "Get book info for a PDF book", description = "Retrieve book information including page count and hierarchical outline/table of contents.")
@@ -33,7 +34,8 @@ public class PdfReaderController {
     @GetMapping("/{bookId}/info")
     public PdfBookInfo getBookInfo(
             @Parameter(description = "ID of the book") @PathVariable Long bookId,
-            @Parameter(description = "Optional book type for alternative format (e.g., PDF, CBX)") @RequestParam(required = false) String bookType) {
-        return pdfReaderService.getBookInfo(bookId, bookType);
+            @Parameter(description = "Optional book type for alternative format (e.g., PDF, CBX)") @RequestParam(required = false) String bookType,
+            @Parameter(description = "Optional specific book file ID") @RequestParam(required = false) Long fileId) {
+        return pdfReaderService.getBookInfo(bookId, bookType, fileId);
     }
 }

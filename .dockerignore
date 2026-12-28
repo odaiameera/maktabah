@@ -13,3 +13,14 @@ booklore-api/build/reports
 booklore-api/build/test-results
 
 *.md
+
+local/
+local-scripts/
+New architecture proposal.pdf
+booklore-api/src/main/resources/application-local.yaml
+example-docker/config/
+example-docker/books/
+example-docker/data/
+example-docker/bookdrop/
+example-docker/meili_data/
+**/.env

@@ -142,7 +142,11 @@ public class EpubReaderService {
     }
 
     public EpubBookInfo getBookInfo(Long bookId, String bookType) {
-        Path epubPath = getBookPath(bookId, bookType);
+        return getBookInfo(bookId, bookType, null);
+    }
+
+    public EpubBookInfo getBookInfo(Long bookId, String bookType, Long fileId) {
+        Path epubPath = getBookPath(bookId, bookType, fileId);
         try {
             CachedEpubMetadata metadata = getCachedMetadata(epubPath);
             return metadata.bookInfo;
@@ -153,11 +157,15 @@ public class EpubReaderService {
     }
 
     public void streamFile(Long bookId, String filePath, OutputStream outputStream) throws IOException {
-        streamFile(bookId, null, filePath, outputStream);
+        streamFile(bookId, null, null, filePath, outputStream);
     }
 
     public void streamFile(Long bookId, String bookType, String filePath, OutputStream outputStream) throws IOException {
-        Path epubPath = getBookPath(bookId, bookType);
+        streamFile(bookId, bookType, null, filePath, outputStream);
+    }
+
+    public void streamFile(Long bookId, String bookType, Long fileId, String filePath, OutputStream outputStream) throws IOException {
+        Path epubPath = getBookPath(bookId, bookType, fileId);
         CachedEpubMetadata metadata = getCachedMetadata(epubPath);
 
         String cleanPath = filePath.startsWith("/") ? filePath.substring(1) : filePath;
@@ -176,11 +184,15 @@ public class EpubReaderService {
     }
 
     public String getContentType(Long bookId, String filePath) {
-        return getContentType(bookId, null, filePath);
+        return getContentType(bookId, null, null, filePath);
     }
 
     public String getContentType(Long bookId, String bookType, String filePath) {
-        Path epubPath = getBookPath(bookId, bookType);
+        return getContentType(bookId, bookType, null, filePath);
+    }
+
+    public String getContentType(Long bookId, String bookType, Long fileId, String filePath) {
+        Path epubPath = getBookPath(bookId, bookType, fileId);
         try {
             CachedEpubMetadata metadata = getCachedMetadata(epubPath);
             metadata.touch();
@@ -193,11 +205,15 @@ public class EpubReaderService {
     }
 
     public long getFileSize(Long bookId, String filePath) {
-        return getFileSize(bookId, null, filePath);
+        return getFileSize(bookId, null, null, filePath);
     }
 
     public long getFileSize(Long bookId, String bookType, String filePath) {
-        Path epubPath = getBookPath(bookId, bookType);
+        return getFileSize(bookId, bookType, null, filePath);
+    }
+
+    public long getFileSize(Long bookId, String bookType, Long fileId, String filePath) {
+        Path epubPath = getBookPath(bookId, bookType, fileId);
         try {
             CachedEpubMetadata metadata = getCachedMetadata(epubPath);
             metadata.touch();
@@ -211,9 +227,16 @@ public class EpubReaderService {
         }
     }
 
-    private Path getBookPath(Long bookId, String bookType) {
+    private Path getBookPath(Long bookId, String bookType, Long fileId) {
         BookEntity bookEntity = bookRepository.findById(bookId)
                 .orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId));
+        if (fileId != null) {
+            BookFileEntity specificFile = bookEntity.getBookFiles().stream()
+                    .filter(bf -> Objects.equals(bf.getId(), fileId))
+                    .findFirst()
+                    .orElseThrow(() -> ApiError.FILE_NOT_FOUND.createException("No file with id " + fileId + " found for book"));
+            return specificFile.getFullFilePath();
+        }
         if (bookType != null) {
             BookFileType requestedType = BookFileType.valueOf(bookType.toUpperCase());
             BookFileEntity bookFile = bookEntity.getBookFiles().stream()

@@ -16,3 +16,6 @@ spring:
 app:
   bookdrop-folder: build/bookdrop
   path-config: build/app-data
+  search:
+    enabled: false
+    worker-enabled: false

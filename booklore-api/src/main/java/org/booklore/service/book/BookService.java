@@ -23,8 +23,10 @@ import org.booklore.util.FileService;
 import org.booklore.util.FileUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.booklore.service.search.worker.SearchOutboxService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -47,7 +49,7 @@ import org.booklore.model.enums.AuditAction;
 import org.booklore.service.audit.AuditService;
 
 @Slf4j
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Service
 public class BookService {
 
@@ -69,6 +71,8 @@ public class BookService {
     private final SidecarMetadataWriter sidecarMetadataWriter;
     private final FileStreamingService fileStreamingService;
     private final AuditService auditService;
+    @Autowired(required = false)
+    private SearchOutboxService searchOutboxService;
 
 
     public List<Book> getBookDTOs(boolean includeDescription) {
@@ -316,18 +320,12 @@ public class BookService {
     }
 
     public ResponseEntity<Resource> getBookContent(long bookId, String bookType) {
+        return getBookContent(bookId, bookType, null);
+    }
+
+    public ResponseEntity<Resource> getBookContent(long bookId, String bookType, Long fileId) {
         BookEntity bookEntity = bookRepository.findById(bookId).orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId));
-        String filePath;
-        if (bookType != null) {
-            BookFileType requestedType = BookFileType.valueOf(bookType.toUpperCase());
-            BookFileEntity bookFile = bookEntity.getBookFiles().stream()
-                    .filter(bf -> bf.getBookType() == requestedType)
-                    .findFirst()
-                    .orElseThrow(() -> ApiError.FILE_NOT_FOUND.createException("No file of type " + bookType + " found for book"));
-            filePath = bookFile.getFullFilePath().toString();
-        } else {
-            filePath = FileUtils.getBookFullPath(bookEntity);
-        }
+        String filePath = resolveBookFilePath(bookEntity, bookType, fileId);
         File file = new File(filePath);
         if (!file.exists()) {
             throw ApiError.FILE_NOT_FOUND.createException(filePath);
@@ -340,18 +338,12 @@ public class BookService {
     }
 
     public void streamBookContent(long bookId, String bookType, HttpServletRequest request, HttpServletResponse response) throws IOException {
+        streamBookContent(bookId, bookType, null, request, response);
+    }
+
+    public void streamBookContent(long bookId, String bookType, Long fileId, HttpServletRequest request, HttpServletResponse response) throws IOException {
         BookEntity bookEntity = bookRepository.findById(bookId).orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId));
-        String filePath;
-        if (bookType != null) {
-            BookFileType requestedType = BookFileType.valueOf(bookType.toUpperCase());
-            BookFileEntity bookFile = bookEntity.getBookFiles().stream()
-                    .filter(bf -> bf.getBookType() == requestedType)
-                    .findFirst()
-                    .orElseThrow(() -> ApiError.FILE_NOT_FOUND.createException("No file of type " + bookType + " found for book"));
-            filePath = bookFile.getFullFilePath().toString();
-        } else {
-            filePath = FileUtils.getBookFullPath(bookEntity);
-        }
+        String filePath = resolveBookFilePath(bookEntity, bookType, fileId);
 
         Path path = Paths.get(filePath);
         String fileName = path.getFileName().toString();
@@ -424,6 +416,13 @@ public class BookService {
             }
         }
 
+        if (searchOutboxService != null) {
+            for (BookEntity book : books) {
+                List<Long> deletedFileIds = book.getBookFiles() == null ? List.of()
+                        : book.getBookFiles().stream().map(BookFileEntity::getId).filter(Objects::nonNull).toList();
+                searchOutboxService.enqueueBookDelete(book.getId(), deletedFileIds);
+            }
+        }
         bookRepository.deleteAllInBatch(books);
         auditService.log(AuditAction.BOOK_DELETED, "Deleted " + ids.size() + " book(s)");
         BookDeletionResponse response = new BookDeletionResponse(ids, failedFileDeletions);
@@ -506,6 +505,26 @@ public class BookService {
                 break;
             }
         }
+    }
+
+    private String resolveBookFilePath(BookEntity bookEntity, String bookType, Long fileId) {
+        if (fileId != null) {
+            BookFileEntity specificFile = bookEntity.getBookFiles().stream()
+                    .filter(bf -> Objects.equals(bf.getId(), fileId))
+                    .findFirst()
+                    .orElseThrow(() -> ApiError.FILE_NOT_FOUND.createException(
+                            "No file with id " + fileId + " found for book " + bookEntity.getId()));
+            return specificFile.getFullFilePath().toString();
+        }
+        if (bookType != null) {
+            BookFileType requestedType = BookFileType.valueOf(bookType.toUpperCase());
+            BookFileEntity bookFile = bookEntity.getBookFiles().stream()
+                    .filter(bf -> bf.getBookType() == requestedType)
+                    .findFirst()
+                    .orElseThrow(() -> ApiError.FILE_NOT_FOUND.createException("No file of type " + bookType + " found for book"));
+            return bookFile.getFullFilePath().toString();
+        }
+        return FileUtils.getBookFullPath(bookEntity);
     }
 
     public Set<Shelf> filterShelvesByUserId(Set<Shelf> shelves, Long userId) {

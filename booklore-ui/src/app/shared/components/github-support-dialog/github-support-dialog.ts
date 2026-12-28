@@ -1,4 +1,5 @@
 import {Component, inject} from '@angular/core';
+import {SOURCE_URL} from '../source-link.component';
 import {Button} from 'primeng/button';
 import {DynamicDialogRef} from 'primeng/dynamicdialog';
 import {TranslocoDirective} from '@jsverse/transloco';
@@ -13,6 +14,7 @@ import {TranslocoDirective} from '@jsverse/transloco';
   styleUrls: ['./github-support-dialog.scss']
 })
 export class GithubSupportDialog {
+  readonly sourceUrl = SOURCE_URL;
   private dialogRef = inject(DynamicDialogRef);
 
   close(): void {

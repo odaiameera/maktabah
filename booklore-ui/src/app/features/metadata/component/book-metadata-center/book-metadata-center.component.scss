@@ -11,28 +11,42 @@
   flex-shrink: 0;
 }
 
-.tabs-wrapper {
-  border-radius: 0.75rem;
-  overflow: hidden;
-  border: 1px solid var(--p-content-border-color);
-}
+.tabs-wrapper:not(.dialog-mode) {
+  max-width: 1490px;
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: calc(clamp(24px, 3.3vw, 58px) - 1.1rem);
 
-.dialog-mode {
-  border-radius: 0 0 0.75rem 0.75rem !important;
-  border-width: 1px 0 0 !important;
+  .tabpanels-responsive {
+    height: calc(100dvh - var(--header-height) - 68px);
+    padding-block: 0;
+  }
 }
-
-.tabpanels-responsive {
-  overflow: auto;
-}
-
-::ng-deep .layout-main .tabpanels-responsive {
-  height: calc(100dvh - 9.7rem);
-}
-
-@media (max-width: 768px) {
-  ::ng-deep .layout-main .tabpanels-responsive {
-    height: calc(100dvh - 8.5rem);
+:host ::ng-deep .tabs-wrapper {
+  > .p-tabs, .custom-p-tabs {
+    > .p-tablist .p-tablist-tab-list, > .p-tabpanels {
+      background: transparent;
+    }
+    > .p-tablist .p-tablist-tab-list { gap: 25px; }
+    > .p-tablist .p-tab {
+      padding: 15px 2px;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 14px;
+      font-weight: 500;
+      background: transparent;
+      i { font-size: 14px; }
+    }
+  }
+  > .p-tabs > .tabpanels-responsive {
+    padding-inline: 0;
+    overflow: auto;
+  }
+  &.dialog-mode {
+    padding-inline: 24px;
+    min-height: 0;
+    > .p-tabs { height: 100%; }
   }
 }
 

@@ -48,6 +48,8 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   bookId!: number;
   bookFileId?: number;
   private altBookType?: string;
+  private deepLinkPage?: number;
+  private deepLinkHighlight?: string;
   private appSettingsSubscription!: Subscription;
   private annotationSaveSubject = new Subject<void>();
   private annotationSaveSubscription!: Subscription;
@@ -73,11 +75,20 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
     this.route.paramMap.subscribe((params) => {
       this.isLoading = true;
       this.bookId = +params.get('bookId')!;
-      this.altBookType = this.route.snapshot.queryParamMap.get('bookType') ?? undefined;
+      const qMap = this.route.snapshot.queryParamMap;
+      this.altBookType = qMap.get('bookType') ?? undefined;
+      const requestedFileId = qMap.get('fileId') ? +qMap.get('fileId')! : undefined;
+      const requestedPage = qMap.get('page') ? +qMap.get('page')! : undefined;
+      this.deepLinkPage = requestedPage && requestedPage > 0 ? requestedPage : undefined;
+      this.deepLinkHighlight = qMap.get('highlight') ?? undefined;
 
       this.bookService.getBookByIdFromAPI(this.bookId, false).pipe(
         switchMap((book) => {
-          if (this.altBookType) {
+          if (requestedFileId) {
+            const matched = [book.primaryFile, ...(book.alternativeFormats || [])]
+              .find(f => f?.id === requestedFileId);
+            this.bookFileId = matched?.id ?? requestedFileId;
+          } else if (this.altBookType) {
             const altFile = book.alternativeFormats?.find(f => f.bookType === this.altBookType);
             this.bookFileId = altFile?.id;
           } else {
@@ -105,9 +116,16 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
             this.spread = pdfPrefs.pdfSettings?.spread || myself.userSettings.pdfReaderSetting.pageSpread || 'odd';
           }
           this.canPrint = myself.permissions.canDownload || myself.permissions.admin;
-          this.page = pdfMeta.pdfProgress?.page || 1;
-          this.bookData = this.altBookType
-            ? `${API_CONFIG.BASE_URL}/api/v1/books/${this.bookId}/content?bookType=${this.altBookType}`
+          this.page = this.deepLinkPage || pdfMeta.pdfProgress?.page || 1;
+          const queryParts: string[] = [];
+          if (this.bookFileId != null) {
+            queryParts.push(`fileId=${encodeURIComponent(String(this.bookFileId))}`);
+          }
+          if (this.altBookType) {
+            queryParts.push(`bookType=${encodeURIComponent(this.altBookType)}`);
+          }
+          this.bookData = queryParts.length > 0
+            ? `${API_CONFIG.BASE_URL}/api/v1/books/${this.bookId}/content?${queryParts.join('&')}`
             : `${API_CONFIG.BASE_URL}/api/v1/books/${this.bookId}/content`;
           const token = this.authService.getInternalAccessToken();
           this.authorization = token ? `Bearer ${token}` : '';
@@ -164,10 +182,24 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
 
   onPdfPagesLoaded(event: { pagesCount: number }): void {
     this.totalPages = event.pagesCount;
+    if (this.deepLinkPage && this.deepLinkPage <= this.totalPages) {
+      this.page = this.deepLinkPage;
+    }
     const percentage = this.totalPages > 0 ? Math.round((this.page / this.totalPages) * 1000) / 10 : 0;
     this.readingSessionService.startSession(this.bookId, "PDF", this.page.toString(), percentage);
     this.readingSessionService.updateProgress(this.page.toString(), percentage);
     this.loadAnnotations();
+    if (this.deepLinkHighlight) {
+      const highlightTerm = this.deepLinkHighlight;
+      this.deepLinkHighlight = undefined;
+      setTimeout(() => {
+        try {
+          this.pdfViewerService.find(highlightTerm, {highlightAll: true});
+        } catch {
+          // Viewer text layer find is best-effort
+        }
+      }, 350);
+    }
   }
 
   onAnnotationEditorEvent(): void {

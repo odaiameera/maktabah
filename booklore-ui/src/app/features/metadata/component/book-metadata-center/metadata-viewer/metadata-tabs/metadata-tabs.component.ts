@@ -100,7 +100,9 @@ export class MetadataTabsComponent {
   @Output() detachBookFile = new EventEmitter<DetachBookFileEvent>();
 
   get defaultTabValue(): string {
-    return this.bookInSeries && this.bookInSeries.length > 1 ? 'series' : 'similar';
+    if (this.bookInSeries.length > 1) return 'series';
+    if (this.recommendedBooks.length) return 'similar';
+    return this.isPhysicalBook() ? 'notes' : 'files';
   }
 
   read(bookId: number, reader?: 'epub-streaming', bookType?: BookType): void {
@@ -185,12 +187,6 @@ export class MetadataTabsComponent {
       default:
         return 'pi pi-file';
     }
-  }
-
-  getFileTypeBgColor(fileType: string | null | undefined): string {
-    if (!fileType) return 'var(--p-gray-500)';
-    const type = fileType.toLowerCase();
-    return `var(--book-type-${type}-color, var(--p-gray-500))`;
   }
 
   isPhysicalBook(): boolean {

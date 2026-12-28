@@ -1,11 +1,11 @@
 [Unit]
-Description=booklore container
+Description=Maktabah container
 Requires=booklore-db.container
 After=booklore-db.container
 
 [Container]
 ContainerName=booklore
-Image=ghcr.io/booklore-app/booklore:latest
+Image=ghcr.io/odaiameera/maktabah:latest
 Pod=booklore.pod
 AutoUpdate=registry
 Pull=always
@@ -17,6 +17,8 @@ Volume=booklore-data:/app/data
 
 
 Environment=TZ=Etc/UTC
+# This pod runs without Meilisearch or Ollama.
+Environment=SEARCH_ENABLED=false
 Secret=booklore_db_pass,type=env,target=DATABASE_PASSWORD
 Environment=DATABASE_URL=jdbc:mariadb://localhost:3306/booklore
 Environment=DATABASE_USERNAME=booklore

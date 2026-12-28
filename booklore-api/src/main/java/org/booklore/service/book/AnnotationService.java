@@ -9,12 +9,15 @@ import org.booklore.model.dto.UpdateAnnotationRequest;
 import org.booklore.model.entity.AnnotationEntity;
 import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.BookLoreUserEntity;
+import org.booklore.model.enums.SearchAggregateType;
 import org.booklore.repository.AnnotationRepository;
 import org.booklore.repository.BookRepository;
 import org.booklore.repository.UserRepository;
+import org.booklore.service.search.worker.SearchOutboxService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +35,8 @@ public class AnnotationService {
     private final UserRepository userRepository;
     private final AuthenticationService authenticationService;
     private final AnnotationMapper mapper;
+    @Autowired(required = false)
+    private SearchOutboxService searchOutboxService;
 
     @Transactional(readOnly = true)
     public List<Annotation> getAnnotationsForBook(Long bookId) {
@@ -67,7 +72,11 @@ public class AnnotationService {
                 .build();
 
         log.info("Creating annotation for book {} by user {}", request.getBookId(), userId);
-        return mapper.toDto(annotationRepository.save(annotation));
+        AnnotationEntity saved = annotationRepository.save(annotation);
+        if (searchOutboxService != null) {
+            searchOutboxService.enqueueNoteUpsert(SearchAggregateType.EPUB_ANNOT, saved.getId());
+        }
+        return mapper.toDto(saved);
     }
 
     @Transactional
@@ -77,7 +86,11 @@ public class AnnotationService {
         applyUpdates(annotation, request);
 
         log.info("Updating annotation {}", annotationId);
-        return mapper.toDto(annotationRepository.save(annotation));
+        AnnotationEntity saved = annotationRepository.save(annotation);
+        if (searchOutboxService != null) {
+            searchOutboxService.enqueueNoteUpsert(SearchAggregateType.EPUB_ANNOT, saved.getId());
+        }
+        return mapper.toDto(saved);
     }
 
     @Transactional
@@ -85,6 +98,9 @@ public class AnnotationService {
         AnnotationEntity annotation = findAnnotationByIdAndUser(annotationId);
         log.info("Deleting annotation {}", annotationId);
         annotationRepository.delete(annotation);
+        if (searchOutboxService != null) {
+            searchOutboxService.enqueueNoteDelete(SearchAggregateType.EPUB_ANNOT, String.valueOf(annotationId));
+        }
     }
 
     private Long getCurrentUserId() {

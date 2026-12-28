@@ -92,17 +92,16 @@
   "liveNotification": {
     "defaultMessage": "No New Notifications"
   },
-  "supportDialog": {
-    "title": "Support BookLore",
-    "subtitle": "From a solo dev who loves books",
-    "intro": "BookLore is built and maintained by a single developer who genuinely loves books. If it's made organizing your library a little more enjoyable, here are a few ways to support the project and keep it going.",
-    "starTitle": "Star on GitHub",
-    "starDesc": "A star goes a long way. It helps new people find BookLore and keeps me motivated.",
-    "collectiveTitle": "Open Collective",
-    "collectiveDesc": "Recurring support that helps cover hosting and keeps development sustainable.",
-    "kofiTitle": "Buy me a coffee",
-    "kofiDesc": "A one-time tip to fuel late-night coding sessions. Every bit is appreciated!",
-    "closing": "Thank you for being part of the BookLore community."
+  "aboutMaktabah": {
+    "title": "About Maktabah",
+    "subtitle": "A self-hosted library built on BookLore",
+    "intro": "Maktabah is a modified version of BookLore with a redesigned library, reading tools and hybrid search across books, passages and notes.",
+    "source": "Maktabah source code",
+    "sourceDetail": "View or download the source for this build on GitHub.",
+    "license": "GNU Affero General Public License v3.0",
+    "licenseDetail": "You can use, modify and share this software under the AGPL. It comes without warranty.",
+    "upstream": "Original BookLore project",
+    "credit": "Copyright 2024–2026 BookLore. Modified December 27–28, 2026 for Maktabah."
   },
   "metadataProgress": {
     "taskStalled": "Task stalled or backend unavailable",

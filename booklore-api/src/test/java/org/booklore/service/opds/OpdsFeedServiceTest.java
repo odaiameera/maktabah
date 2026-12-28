@@ -59,6 +59,7 @@ class OpdsFeedServiceTest {
     @Test
     void generateRootNavigation_shouldContainAllSections() {
         String xml = opdsFeedService.generateRootNavigation(request);
+        assertThat(xml).contains("<title>Maktabah Catalog</title>");
         assertThat(xml).contains("All Books");
         assertThat(xml).contains("Recently Added");
         assertThat(xml).contains("Libraries");
@@ -258,7 +259,7 @@ class OpdsFeedServiceTest {
     void getOpenSearchDescription_shouldReturnValidXml() {
         String xml = opdsFeedService.getOpenSearchDescription();
         assertThat(xml).contains("<OpenSearchDescription");
-        assertThat(xml).contains("Search Booklore catalog");
+        assertThat(xml).contains("<ShortName>Maktabah</ShortName>", "Search Maktabah catalog");
         assertThat(xml).contains("</OpenSearchDescription>");
     }
 

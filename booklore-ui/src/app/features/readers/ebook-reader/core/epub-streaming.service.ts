@@ -43,11 +43,17 @@ export class EpubStreamingService {
   private http = inject(HttpClient);
   private authService = inject(AuthService);
 
-  getBookInfo(bookId: number, bookType?: string): Observable<EpubBookInfo> {
+  getBookInfo(bookId: number, bookType?: string, fileId?: number): Observable<EpubBookInfo> {
+    const params: Record<string, string> = {};
     if (bookType) {
-      return this.http.get<EpubBookInfo>(`${this.baseUrl}/${bookId}/info`, { params: { bookType } });
+      params['bookType'] = bookType;
     }
-    return this.http.get<EpubBookInfo>(`${this.baseUrl}/${bookId}/info`);
+    if (fileId != null) {
+      params['fileId'] = String(fileId);
+    }
+    return Object.keys(params).length > 0
+      ? this.http.get<EpubBookInfo>(`${this.baseUrl}/${bookId}/info`, {params})
+      : this.http.get<EpubBookInfo>(`${this.baseUrl}/${bookId}/info`);
   }
 
   getBaseUrl(): string {

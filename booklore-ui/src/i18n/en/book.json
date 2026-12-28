@@ -92,7 +92,7 @@
       "moreActions": "More Actions",
       "organizeFile": "Organize File",
       "readStatus": "Read Status",
-      "resetBookloreProgress": "Reset Booklore Progress",
+      "resetBookloreProgress": "Reset Maktabah Progress",
       "resetKOReaderProgress": "Reset KOReader Progress",
       "book": "Book",
       "loading": "Loading..."
@@ -116,10 +116,10 @@
       "readStatusFailedSummary": "Update Failed",
       "readStatusFailedDetail": "Could not update read status.",
       "progressResetSummary": "Progress Reset",
-      "progressResetBookloreDetail": "Booklore reading progress has been reset.",
+      "progressResetBookloreDetail": "Maktabah reading progress has been reset.",
       "progressResetKOReaderDetail": "KOReader reading progress has been reset.",
       "progressResetFailedSummary": "Failed",
-      "progressResetBookloreFailedDetail": "Could not reset Booklore progress.",
+      "progressResetBookloreFailedDetail": "Could not reset Maktabah progress.",
       "progressResetKOReaderFailedDetail": "Could not reset KOReader progress.",
       "coverRegenSuccessSummary": "Success",
       "coverRegenSuccessDetail": "Cover regeneration started",
@@ -201,7 +201,7 @@
       "setContentRating": "Set Content Rating",
       "clearContentRating": "Clear Content Rating",
       "removeFromAllShelves": "Remove from all shelves",
-      "resetBookloreProgress": "Reset Booklore Progress",
+      "resetBookloreProgress": "Reset Maktabah Progress",
       "resetKOReaderProgress": "Reset KOReader Progress"
     },
     "confirm": {
@@ -217,7 +217,7 @@
       "clearContentRatingHeader": "Confirm Clear Content Rating",
       "unshelveMessage": "Are you sure you want to remove {{ count }} book(s) from ALL their shelves?",
       "unshelveHeader": "Confirm Unshelve",
-      "resetBookloreMessage": "Are you sure you want to reset Booklore reading progress for {{ count }} book(s)?",
+      "resetBookloreMessage": "Are you sure you want to reset Maktabah reading progress for {{ count }} book(s)?",
       "resetKOReaderMessage": "Are you sure you want to reset KOReader reading progress for {{ count }} book(s)?",
       "resetHeader": "Confirm Reset"
     },
@@ -242,7 +242,7 @@
       "unshelveSuccessDetail": "Books removed from all shelves",
       "unshelveFailedDetail": "Failed to update books shelves",
       "progressResetSummary": "Progress Reset",
-      "bookloreProgressResetDetail": "Booklore reading progress has been reset.",
+      "bookloreProgressResetDetail": "Maktabah reading progress has been reset.",
       "koreaderProgressResetDetail": "KOReader reading progress has been reset.",
       "failedSummary": "Failed",
       "progressResetFailedDetail": "Could not reset progress."
@@ -254,7 +254,7 @@
       "settingContentRating": "Setting content rating for {{ count }} book(s)...",
       "clearingContentRating": "Clearing content rating for {{ count }} book(s)...",
       "removingFromShelves": "Removing {{ count }} book(s) from shelves...",
-      "resettingBookloreProgress": "Resetting Booklore progress for {{ count }} book(s)...",
+      "resettingBookloreProgress": "Resetting Maktabah progress for {{ count }} book(s)...",
       "resettingKOReaderProgress": "Resetting KOReader progress for {{ count }} book(s)..."
     }
   },
@@ -758,12 +758,21 @@
     "unknownFilename": "Unknown filename"
   },
   "searcher": {
-    "placeholder": "Search your library…",
+    "placeholder": "Search",
     "clearSearch": "Clear Search",
     "bookCoverAlt": "Book Cover",
     "byPrefix": "by",
-    "noResults": "No results found",
-    "unknownAuthor": "Unknown Author"
+    "noResults": "No matching books, passages, or notes found",
+    "unknownAuthor": "Unknown Author",
+    "modeFast": "Fast",
+    "modeConcept": "Concept",
+    "modeFastHint": "Deterministic keyword & typo search",
+    "modeConceptHint": "Hybrid keyword + semantic AI search",
+    "sectionBooks": "Books",
+    "sectionPassages": "Inside Books",
+    "sectionNotes": "My Notes & Highlights",
+    "pageBadge": "p. {{ page }}",
+    "chapterFallback": "Passage"
   },
   "sender": {
     "title": "Send Book",

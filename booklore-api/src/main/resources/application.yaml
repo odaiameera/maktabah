@@ -20,6 +20,21 @@ app:
     groups-delimiter: ${REMOTE_AUTH_GROUPS_DELIMITER:\\s+}
   force-disable-oidc: ${FORCE_DISABLE_OIDC:false}
   disk-type: ${DISK_TYPE:LOCAL}
+  search:
+    enabled: ${SEARCH_ENABLED:true}
+    worker-enabled: ${SEARCH_WORKER_ENABLED:true}
+    meilisearch-url: ${MEILISEARCH_URL:http://meilisearch:7700}
+    meilisearch-api-key: ${MEILISEARCH_API_KEY:}
+    ollama-url: ${OLLAMA_URL:http://host.docker.internal:11434}
+    ollama-model: ${OLLAMA_EMBED_MODEL:nomic-embed-text-v2-moe}
+    ollama-keep-alive: ${OLLAMA_KEEP_ALIVE:15m}
+    ollama-batch-size: ${SEARCH_OLLAMA_BATCH_SIZE:24}
+    vector-dimensions: ${SEARCH_VECTOR_DIMENSIONS:256}
+    hybrid-enabled: ${SEARCH_HYBRID_ENABLED:true}
+    semantic-ratio: ${SEARCH_SEMANTIC_RATIO:0.45}
+    chunk-max-tokens: ${SEARCH_CHUNK_MAX_TOKENS:360}
+    chunk-overlap-tokens: ${SEARCH_CHUNK_OVERLAP_TOKENS:40}
+    pipeline-version: ${SEARCH_PIPELINE_VERSION:1}
 
 server:
   max-http-header-size: 128KB

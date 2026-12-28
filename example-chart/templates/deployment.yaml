@@ -62,6 +62,9 @@ spec:
               containerPort: {{ .Values.service.port }}
               #protocol: TCP
           env:
+            # This chart runs without Meilisearch or Ollama.
+            - name: SEARCH_ENABLED
+              value: "false"
             - name: DATABASE_URL
               value: jdbc:mariadb://{{ .Release.Name }}-mariadb:{{ .Values.mariadb.primary.service.ports.mysql }}/{{ .Values.mariadb.auth.database }}
             - name: DATABASE_USERNAME

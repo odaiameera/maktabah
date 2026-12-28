@@ -1,15 +1,15 @@
-# Contributing to Booklore
+# Contributing to Maktabah
 
-Thanks for your interest in contributing to Booklore! Whether you're fixing bugs, adding features, improving documentation, or asking questions, every contribution helps.
+Thanks for your interest in contributing to Maktabah! Whether you're fixing bugs, adding features, improving documentation, or asking questions, every contribution helps.
 
-## What is Booklore?
+## What is Maktabah?
 
-**Booklore** is a self-hostable digital library platform for managing and reading books and comics.
+**Maktabah** is a self-hostable digital library platform for managing and reading books and comics.
 
 **Tech Stack:**
 
-- **Frontend:** Angular 20, TypeScript, PrimeNG 19
-- **Backend:** Java 25, Spring Boot 3.5
+- **Frontend:** Angular 21, TypeScript, PrimeNG 21
+- **Backend:** Java 25, Spring Boot 4
 - **Authentication:** Local JWT + optional OIDC (e.g., Authentik)
 - **Database:** MariaDB
 - **Deployment:** Docker-compatible, reverse proxy-ready
@@ -34,7 +34,7 @@ Thanks for your interest in contributing to Booklore! Whether you're fixing bugs
 
 ## Before You Start
 
-> **Issue first, PR second.** Every pull request must be linked to an approved issue. If you want to work on something, [open an issue](https://github.com/booklore-app/booklore/issues/new) (or find an existing one) and wait for a maintainer to approve it before writing code. PRs submitted without a linked, approved issue will be closed.
+> **Issue first, PR second.** Every pull request must be linked to an approved issue. If you want to work on something, [open an issue](https://github.com/odaiameera/maktabah/issues/new) (or find an existing one) and wait for a maintainer to approve it before writing code. PRs submitted without a linked, approved issue will be closed.
 
 This protects both your time and ours. It ensures that the work is actually wanted and that you're heading in the right direction before you invest effort.
 
@@ -50,8 +50,8 @@ This protects both your time and ours. It ensures that the work is actually want
 
 Not sure where to begin? Look for issues labeled:
 
-- [`good first issue`](https://github.com/booklore-app/booklore/labels/good%20first%20issue) - small, well-scoped tasks ideal for newcomers
-- [`help wanted`](https://github.com/booklore-app/booklore/labels/help%20wanted) - tasks where maintainers would appreciate a hand
+- [`good first issue`](https://github.com/odaiameera/maktabah/labels/good%20first%20issue) - small, well-scoped tasks ideal for newcomers
+- [`help wanted`](https://github.com/odaiameera/maktabah/labels/help%20wanted) - tasks where maintainers would appreciate a hand
 
 ---
 
@@ -59,12 +59,12 @@ Not sure where to begin? Look for issues labeled:
 
 ### Fork and Clone
 
-First, [fork the repository](https://github.com/booklore-app/booklore/fork) on GitHub, then clone your fork locally:
+First, [fork the repository](https://github.com/odaiameera/maktabah/fork) on GitHub, then clone your fork locally:
 
 ```bash
-git clone https://github.com/<your-username>/booklore.git
-cd booklore
-git remote add upstream https://github.com/booklore-app/booklore.git
+git clone https://github.com/<your-username>/maktabah.git
+cd maktabah
+git remote add upstream https://github.com/odaiameera/maktabah.git
 ```
 
 ### Keep Your Fork in Sync
@@ -87,7 +87,7 @@ git push origin develop
 ### Project Structure
 
 ```
-booklore/
+maktabah/
 ├── booklore-ui/             # Angular frontend (TypeScript, PrimeNG)
 ├── booklore-api/            # Spring Boot backend (Java 25, Gradle)
 ├── dev.docker-compose.yml   # Development Docker stack
@@ -108,11 +108,12 @@ This starts:
 | Service    | URL / Port            |
 |------------|-----------------------|
 | Frontend   | http://localhost:4200 |
-| Backend    | http://localhost:8080 |
+| Backend    | http://localhost:6060 |
+| Meilisearch | http://localhost:7700 |
 | MariaDB    | localhost:3366        |
 | Debug port | localhost:5005        |
 
-All ports are configurable via environment variables (`FRONTEND_PORT`, `BACKEND_PORT`, `DB_PORT`, `REMOTE_DEBUG_PORT`) in the compose file.
+All ports are configurable via environment variables (`FRONTEND_PORT`, `BACKEND_PORT`, `MEILI_PORT`, `DB_PORT`, `REMOTE_DEBUG_PORT`) in the compose file.
 
 ```bash
 # To stop
@@ -151,8 +152,10 @@ Create a dev config at `booklore-api/src/main/resources/application-dev.yml`:
 
 ```yaml
 app:
-  path-book: '/path/to/booklore-data/books'
-  path-config: '/path/to/booklore-data/config'
+  bookdrop-folder: '/path/to/maktabah-data/bookdrop'
+  path-config: '/path/to/maktabah-data/config'
+  search:
+    enabled: false  # This example runs without Meilisearch or Ollama.
 
 spring:
   datasource:
@@ -169,7 +172,7 @@ cd booklore-api
 ./gradlew bootRun --args='--spring.profiles.active=dev'
 
 # Verify
-curl http://localhost:8080/actuator/health
+curl http://localhost:6060/api/v1/healthcheck
 ```
 
 #### 3. Frontend
@@ -203,7 +206,7 @@ ng test --coverage    # With coverage report (output: coverage/)
 ```bash
 cd booklore-api
 ./gradlew test                                                        # Run all tests
-./gradlew test --tests "com.booklore.api.service.BookServiceTest"     # Specific class
+./gradlew test --tests "org.booklore.service.book.BookServiceTest"     # Specific class
 ./gradlew test jacocoTestReport                                       # Coverage report
 ```
 
@@ -274,7 +277,7 @@ Before opening your PR:
 - [ ] PR contains a single logical change (one bug fix OR one feature)
 - [ ] No unrelated refactors, style changes, or "improvements" are bundled in
 - [ ] **PR is reasonably sized.** PRs with 1000+ changed lines will be closed without review. Break large changes into small, focused PRs.
-- [ ] **For user-facing features:** submit a companion docs PR at [booklore-docs](https://github.com/booklore-app/booklore-docs)
+- [ ] **For user-facing features:** update the [Maktabah documentation](./docs) in this PR.
 
 > When you open your PR on GitHub, a **PR template** will appear. Fill it out completely, including test output and screenshots.
 
@@ -326,13 +329,13 @@ We've seen a sharp increase in AI-generated PRs where the contributor clearly ne
 
 ## Reporting Bugs
 
-1. **Search [existing issues](https://github.com/booklore-app/booklore/issues)** to avoid duplicates.
+1. **Search [existing issues](https://github.com/odaiameera/maktabah/issues)** to avoid duplicates.
 2. **Open a new issue** with the `bug` label including:
    - Clear, descriptive title (e.g., "Book import fails with PDF files over 100MB")
    - Steps to reproduce
    - Expected vs. actual behavior
    - Screenshots or error logs (if applicable)
-   - Environment details (OS, browser, Booklore version)
+   - Environment details (OS, browser, Maktabah version)
 
 **Example:**
 
@@ -348,15 +351,15 @@ Steps to Reproduce:
 Expected: Title should persist after refresh
 Actual: Title reverts to original value
 
-Environment: Chrome 120, macOS 14.2, Booklore 1.2.0
+Environment: Chrome 120, macOS 14.2, Maktabah 1.2.0
 ```
 
 ---
 
 ## Community & Support
 
-- **Discord:** [Join the server](https://discord.gg/Ee5hd458Uz) for questions and discussion
-- **GitHub Issues:** [Report bugs or request features](https://github.com/booklore-app/booklore/issues)
+- [Maktabah setup and integration guides](./docs)
+- **GitHub Issues:** [Report bugs or request features](https://github.com/odaiameera/maktabah/issues)
 
 ---
 
@@ -381,8 +384,8 @@ Instances of unacceptable behavior may result in temporary or permanent ban from
 
 ## License
 
-Booklore is licensed under the [AGPL-3.0 License](./LICENSE). By contributing, you agree that your contributions will be licensed under the same terms.
+Maktabah is licensed under the [AGPL-3.0 License](./LICENSE). By contributing, you agree that your contributions will be licensed under the same terms.
 
 ---
 
-Thank you for being part of the Booklore community!
+Thank you for being part of the Maktabah community!

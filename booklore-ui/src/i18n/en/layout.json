@@ -1,5 +1,7 @@
 {
   "topbar": {
+    "aboutMaktabah": "About Maktabah",
+    "source": "Source code",
     "navigation": "Toggle navigation",
     "appearance": "Appearance",
     "account": "Account and tools",
@@ -13,7 +15,6 @@
     "profile": "Profile",
     "logout": "Logout",
     "language": "Language",
-    "supportBookLore": "Support BookLore",
     "notificationAriaLabel": "Unified Notification Icon",
     "createLibrary": "Create Library",
     "stats": "Stats",

@@ -6,9 +6,12 @@ import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.BookFileEntity;
 import org.booklore.repository.BookAdditionalFileRepository;
 import org.booklore.repository.BookRepository;
+import org.booklore.model.enums.SearchAggregateType;
 import org.booklore.service.monitoring.MonitoringRegistrationService;
-import lombok.AllArgsConstructor;
+import org.booklore.service.search.worker.SearchOutboxService;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -32,7 +35,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 @Slf4j
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Service
 public class AdditionalFileService {
 
@@ -42,6 +45,8 @@ public class AdditionalFileService {
     private final BookRepository bookRepository;
     private final AdditionalFileMapper additionalFileMapper;
     private final MonitoringRegistrationService monitoringRegistrationService;
+    @Autowired(required = false)
+    private SearchOutboxService searchOutboxService;
 
     public List<BookFile> getAdditionalFilesByBookId(Long bookId) {
         List<BookFileEntity> entities = additionalFileRepository.findByBookId(bookId);
@@ -83,6 +88,12 @@ public class AdditionalFileService {
 
         if (file.isBook() && book != null) {
             book.getBookFiles().remove(file);
+        }
+        if (searchOutboxService != null) {
+            searchOutboxService.enqueueNoteDelete(SearchAggregateType.BOOK_FILE, String.valueOf(fileId));
+            if (book != null && book.getId() != null) {
+                searchOutboxService.enqueueBookUpsert(book.getId());
+            }
         }
     }
 

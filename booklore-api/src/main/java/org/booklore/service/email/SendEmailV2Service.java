@@ -94,7 +94,7 @@ public class SendEmailV2Service {
         MimeMessageHelper helper = new MimeMessageHelper(message, true);
         helper.setFrom(StringUtils.firstNonEmpty(emailProvider.getFromAddress(), emailProvider.getUsername()));
         helper.setTo(recipientEmail);
-        helper.setSubject("Your Book from Booklore: " + book.getMetadata().getTitle());
+        helper.setSubject(book.getMetadata().getTitle() + " — Maktabah");
         helper.setText(generateEmailBody(book.getMetadata().getTitle()));
         File bookFile = new File(FileUtils.getBookFullPath(book, bookFileEntity));
         helper.addAttachment(bookFile.getName(), bookFile);
@@ -186,9 +186,9 @@ public class SendEmailV2Service {
         return String.format("""
                 Hello,
                 
-                You have received a book from Booklore. Please find the attached file titled '%s' for your reading pleasure.
+                Your copy of "%s" from Maktabah is attached.
                 
-                Thank you for using Booklore! Hope you enjoy your book.
+                Happy reading!
                 """, bookTitle);
     }
 

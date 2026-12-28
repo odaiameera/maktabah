@@ -6,9 +6,11 @@
         <i class="pi pi-ethereum"></i> {{ t('moreInSeries') }}
       </p-tab>
     }
-    <p-tab value="similar">
-      <i class="pi pi-bookmark"></i> {{ t('similarBooks') }}
-    </p-tab>
+    @if (recommendedBooks.length) {
+      <p-tab value="similar">
+        <i class="pi pi-bookmark"></i> {{ t('similarBooks') }}
+      </p-tab>
+    }
     @if (supportsDualCovers()) {
       <p-tab value="covers">
         <i class="pi pi-images"></i> {{ t('covers') }}
@@ -227,7 +229,7 @@
                 <div class="files-list">
                   <div class="file-item primary-file">
                     <div class="file-info">
-                      <span class="file-type-badge" [style.background-color]="getFileTypeBgColor(book.primaryFile.extension)">
+                      <span class="file-type-badge">
                         {{ book.primaryFile.extension | uppercase }}
                       </span>
                       <span class="file-name" [pTooltip]="book.primaryFile.filePath" tooltipPosition="top">{{ book.primaryFile.fileName }}</span>
@@ -315,7 +317,7 @@
                   @for (format of book.alternativeFormats; track format.id) {
                     <div class="file-item">
                       <div class="file-info">
-                        <span class="file-type-badge" [style.background-color]="getFileTypeBgColor(format.extension)">
+                        <span class="file-type-badge">
                           {{ format.extension | uppercase }}
                         </span>
                         <span class="file-name" [pTooltip]="format.filePath" tooltipPosition="top">{{ format.fileName }}</span>

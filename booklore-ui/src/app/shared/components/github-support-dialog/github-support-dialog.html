@@ -1,8 +1,8 @@
-<ng-container *transloco="let t; prefix: 'shared.supportDialog'">
+<ng-container *transloco="let t; prefix: 'shared.aboutMaktabah'">
 <div class="support-dialog-container">
   <div class="panel-header">
     <div class="header-icon-wrapper">
-      <i class="pi pi-heart header-icon"></i>
+      <i class="pi pi-book header-icon"></i>
     </div>
     <div class="header-text">
       <h2 class="panel-title">{{ t('title') }}</h2>
@@ -10,6 +10,7 @@
     </div>
     <p-button
       icon="pi pi-times"
+      ariaLabel="Close"
       [rounded]="true"
       [text]="true"
       severity="secondary"
@@ -24,35 +25,26 @@
     </p>
 
     <div class="support-cards">
-      <a class="support-card star-card" href="https://github.com/booklore-app/booklore" target="_blank" rel="noopener noreferrer">
+      <a class="support-card" [href]="sourceUrl" target="_blank" rel="noopener noreferrer">
         <i class="pi pi-github card-icon"></i>
         <div class="card-text">
-          <span class="card-title">{{ t('starTitle') }}</span>
-          <span class="card-desc">{{ t('starDesc') }}</span>
+          <span class="card-title">{{ t('source') }}</span>
+          <span class="card-desc">{{ t('sourceDetail') }}</span>
         </div>
         <i class="pi pi-arrow-up-right card-arrow"></i>
       </a>
-
-      <a class="support-card collective-card" href="https://opencollective.com/booklore" target="_blank" rel="noopener noreferrer">
-        <i class="pi pi-heart card-icon"></i>
+      <a class="support-card" [href]="sourceUrl.replace('/tree/', '/blob/') + '/LICENSE'" target="_blank" rel="noopener noreferrer">
+        <i class="pi pi-file card-icon"></i>
         <div class="card-text">
-          <span class="card-title">{{ t('collectiveTitle') }}</span>
-          <span class="card-desc">{{ t('collectiveDesc') }}</span>
-        </div>
-        <i class="pi pi-arrow-up-right card-arrow"></i>
-      </a>
-
-      <a class="support-card kofi-card" href="https://ko-fi.com/bookloredev" target="_blank" rel="noopener noreferrer">
-        <i class="pi pi-gift card-icon"></i>
-        <div class="card-text">
-          <span class="card-title">{{ t('kofiTitle') }}</span>
-          <span class="card-desc">{{ t('kofiDesc') }}</span>
+          <span class="card-title">{{ t('license') }}</span>
+          <span class="card-desc">{{ t('licenseDetail') }}</span>
         </div>
         <i class="pi pi-arrow-up-right card-arrow"></i>
       </a>
     </div>
-
-    <p class="closing">{{ t('closing') }}</p>
+    <p class="closing">{{ t('credit') }}<br>
+      <a href="https://github.com/booklore-app/booklore" target="_blank" rel="noopener noreferrer">{{ t('upstream') }}</a>
+    </p>
   </div>
 </div>
 </ng-container>

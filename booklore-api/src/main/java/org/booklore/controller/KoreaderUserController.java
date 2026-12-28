@@ -51,7 +51,7 @@ public class KoreaderUserController {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "Toggle sync progress with Booklore reader", description = "Enable or disable syncing reading progress with Booklore reader.")
+    @Operation(summary = "Toggle reading progress sync with Maktabah", description = "Enable or disable reading progress sync between KOReader and Maktabah.")
     @ApiResponse(responseCode = "204", description = "Sync progress toggled successfully")
     @PatchMapping("/me/sync-progress-with-booklore")
     @PreAuthorize("@securityUtil.canSyncKoReader() or @securityUtil.isAdmin()")

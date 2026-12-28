@@ -1,5 +1,5 @@
 [Unit]
-Description=BookLore Database Container Using MariaDB
+Description=Maktabah Database Container Using MariaDB
 
 [Container]
 ContainerName=booklore-db

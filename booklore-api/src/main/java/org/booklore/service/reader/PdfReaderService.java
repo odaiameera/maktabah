@@ -65,7 +65,11 @@ public class PdfReaderService {
     }
 
     public List<Integer> getAvailablePages(Long bookId, String bookType) {
-        Path pdfPath = getBookPath(bookId, bookType);
+        return getAvailablePages(bookId, bookType, null);
+    }
+
+    public List<Integer> getAvailablePages(Long bookId, String bookType, Long fileId) {
+        Path pdfPath = getBookPath(bookId, bookType, fileId);
         try {
             CachedPdfMetadata metadata = getCachedMetadata(pdfPath);
             return IntStream.rangeClosed(1, metadata.pageCount)
@@ -78,7 +82,11 @@ public class PdfReaderService {
     }
 
     public PdfBookInfo getBookInfo(Long bookId, String bookType) {
-        Path pdfPath = getBookPath(bookId, bookType);
+        return getBookInfo(bookId, bookType, null);
+    }
+
+    public PdfBookInfo getBookInfo(Long bookId, String bookType, Long fileId) {
+        Path pdfPath = getBookPath(bookId, bookType, fileId);
         try {
             CachedPdfMetadata metadata = getCachedMetadata(pdfPath);
             return PdfBookInfo.builder()
@@ -96,15 +104,22 @@ public class PdfReaderService {
     }
 
     public void streamPageImage(Long bookId, String bookType, int page, OutputStream outputStream) throws IOException {
-        Path pdfPath = getBookPath(bookId, bookType);
+        Path pdfPath = getBookPath(bookId, bookType, null);
         CachedPdfMetadata metadata = getCachedMetadata(pdfPath);
         validatePageRequest(bookId, page, metadata.pageCount);
         renderPageToStream(pdfPath, page, outputStream);
     }
 
-    private Path getBookPath(Long bookId, String bookType) {
+    private Path getBookPath(Long bookId, String bookType, Long fileId) {
         BookEntity bookEntity = bookRepository.findById(bookId)
                 .orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId));
+        if (fileId != null) {
+            BookFileEntity specificFile = bookEntity.getBookFiles().stream()
+                    .filter(bf -> java.util.Objects.equals(bf.getId(), fileId))
+                    .findFirst()
+                    .orElseThrow(() -> ApiError.FILE_NOT_FOUND.createException("No file with id " + fileId + " found for book"));
+            return specificFile.getFullFilePath();
+        }
         if (bookType != null) {
             BookFileType requestedType = BookFileType.valueOf(bookType.toUpperCase());
             BookFileEntity bookFile = bookEntity.getBookFiles().stream()

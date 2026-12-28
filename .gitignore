@@ -44,6 +44,17 @@ local-scripts/
 
 ### Dev config, books, and data ###
 booklore-ui/test-results/
+/example-docker/.env
+/example-docker/config/
+/example-docker/data/
+/example-docker/books/
+/example-docker/bookdrop/
+/example-docker/meili_data/
 booklore-api/src/main/resources/application-local.yaml
 booklore-api/docs
 /shared/
+
+### Local architecture documents ###
+/maktabah_hybrid_search_architecture v2.1.md
+/maktabah_hybrid_search_architecture.md
+/New architecture proposal.pdf

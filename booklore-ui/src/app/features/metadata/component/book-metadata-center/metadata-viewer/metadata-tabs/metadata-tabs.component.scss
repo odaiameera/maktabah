@@ -89,12 +89,10 @@
 }
 
 .files-section-title {
-  font-size: 0.875rem;
-  font-weight: 600;
   color: var(--text-color);
   margin: 0;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--border-color);
+  font: 500 23px/1.2 Georgia, serif;
+  letter-spacing: -.025em;
 }
 
 .files-list {
@@ -107,19 +105,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem;
+  padding: 14px 20px;
   background: var(--card-background);
   border: 1px solid var(--border-color);
-  border-radius: 0.5rem;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  border-radius: 14px;
+  transition: border-color .2s ease;
 
   &:hover {
-    background: var(--highlight-background);
     border-color: var(--primary-color);
-  }
-
-  &.primary-file {
-    border-left: 3px solid var(--primary-color);
   }
 }
 
@@ -132,11 +125,12 @@
 }
 
 .file-type-badge {
-  padding: 0.25rem 0.5rem;
-  border-radius: 0.25rem;
+  padding: 6px 10px;
+  border-radius: 7px;
   font-size: 0.8rem;
   font-weight: 600;
-  color: #fff;
+  color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 12%, transparent);
   flex-shrink: 0;
 }
 
@@ -147,7 +141,7 @@
 }
 
 .file-name {
-  font-size: 0.9rem;
+  font-size: 14px;
   color: var(--text-color);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -157,8 +151,9 @@
 }
 
 .file-size {
-  font-size: 0.8rem;
-  color: var(--text-color-secondary);
+  padding-inline-end: 18px;
+  font-size: 13px;
+  color: var(--text-secondary-color);
   flex-shrink: 0;
 }
 

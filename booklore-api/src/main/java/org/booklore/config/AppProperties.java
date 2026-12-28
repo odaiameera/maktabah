@@ -23,9 +23,29 @@ public class AppProperties {
      * unreliable atomic operations that can cause data corruption or loss.
      */
     private String diskType = "LOCAL";
+    private Search search = new Search();
 
     public boolean isLocalStorage() {
         return "LOCAL".equalsIgnoreCase(diskType);
+    }
+
+    @Getter
+    @Setter
+    public static class Search {
+        private boolean enabled = true;
+        private boolean workerEnabled = true;
+        private String meilisearchUrl = "http://meilisearch:7700";
+        private String meilisearchApiKey = "";
+        private String ollamaUrl = "http://host.docker.internal:11434";
+        private String ollamaModel = "nomic-embed-text-v2-moe";
+        private String ollamaKeepAlive = "15m";
+        private int ollamaBatchSize = 24;
+        private int vectorDimensions = 256;
+        private boolean hybridEnabled = true;
+        private double semanticRatio = 0.45;
+        private int chunkMaxTokens = 360;
+        private int chunkOverlapTokens = 40;
+        private int pipelineVersion = 1;
     }
 
     @Getter

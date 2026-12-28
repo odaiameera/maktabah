@@ -22,11 +22,17 @@ export class BookFileService {
   private bookStateService = inject(BookStateService);
   private readonly t = inject(TranslocoService);
 
-  getFileContent(bookId: number, bookType?: string): Observable<Blob> {
-    let url = `${this.url}/${bookId}/content`;
-    if (bookType) {
-      url += `?bookType=${bookType}`;
+  getFileContent(bookId: number, bookType?: string, fileId?: number): Observable<Blob> {
+    const params: string[] = [];
+    if (fileId != null) {
+      params.push(`fileId=${encodeURIComponent(String(fileId))}`);
     }
+    if (bookType) {
+      params.push(`bookType=${encodeURIComponent(bookType)}`);
+    }
+    const url = params.length > 0
+      ? `${this.url}/${bookId}/content?${params.join('&')}`
+      : `${this.url}/${bookId}/content`;
     return this.http.get<Blob>(url, {responseType: 'blob' as 'json'});
   }
 

@@ -1,4 +1,5 @@
 import {Component, inject, OnInit} from '@angular/core';
+import {SourceLinkComponent} from '../../../components/source-link.component';
 import {AppMenuitemComponent} from './app.menuitem.component';
 import {AsyncPipe} from '@angular/common';
 import {MenuModule} from 'primeng/menu';
@@ -22,7 +23,7 @@ import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
 @Component({
   selector: 'app-menu',
   standalone: true,
-  imports: [AppMenuitemComponent, MenuModule, AsyncPipe, TranslocoDirective],
+  imports: [SourceLinkComponent, AppMenuitemComponent, MenuModule, AsyncPipe, TranslocoDirective],
   templateUrl: './app.menu.component.html',
   styleUrl: './app.menu.component.scss',
 })
@@ -235,8 +236,8 @@ export class AppMenuComponent implements OnInit {
   getVersionUrl(version: string | undefined): string {
     if (!version) return '#';
     return version.startsWith('v')
-      ? `https://github.com/booklore-app/booklore/releases/tag/${version}`
-      : `https://github.com/booklore-app/booklore/commit/${version}`;
+      ? `https://github.com/odaiameera/maktabah/releases/tag/${version}`
+      : `https://github.com/odaiameera/maktabah/commit/${version}`;
   }
 
   isSemanticVersion(version: string | undefined): boolean {

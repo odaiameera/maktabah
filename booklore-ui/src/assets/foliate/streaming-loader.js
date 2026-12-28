@@ -9,7 +9,7 @@
  * @param {string} [bookType] - Optional book type for alternative format (e.g., 'EPUB')
  * @returns {Object} Loader interface compatible with Foliate's EPUB class
  */
-export const makeStreamingLoader = (bookId, baseUrl, bookInfo, authToken = null, bookType = null) => {
+export const makeStreamingLoader = (bookId, baseUrl, bookInfo, authToken = null, bookType = null, fileId = null) => {
   // Build a map of file paths to their manifest info for quick lookup
   const manifestMap = new Map(
     bookInfo.manifest.map(item => [item.href, item])
@@ -21,8 +21,15 @@ export const makeStreamingLoader = (bookId, baseUrl, bookInfo, authToken = null,
     // URL encode the path but preserve slashes
     const encodedPath = name.split('/').map(encodeURIComponent).join('/')
     let url = `${baseUrl}/${bookId}/file/${encodedPath}`
+    const params = []
+    if (fileId != null) {
+      params.push(`fileId=${encodeURIComponent(String(fileId))}`)
+    }
     if (bookType) {
-      url += `?bookType=${encodeURIComponent(bookType)}`
+      params.push(`bookType=${encodeURIComponent(bookType)}`)
+    }
+    if (params.length > 0) {
+      url += '?' + params.join('&')
     }
     return url
   }
@@ -43,6 +50,9 @@ export const makeStreamingLoader = (bookId, baseUrl, bookInfo, authToken = null,
     const encodedPath = name.split('/').map(encodeURIComponent).join('/')
     let url = `${baseUrl}/${bookId}/file/${encodedPath}`
     const params = []
+    if (fileId != null) {
+      params.push(`fileId=${encodeURIComponent(String(fileId))}`)
+    }
     if (bookType) {
       params.push(`bookType=${encodeURIComponent(bookType)}`)
     }

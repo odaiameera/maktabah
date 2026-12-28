@@ -27,7 +27,7 @@ import {TieredMenu} from 'primeng/tieredmenu';
 import {Image} from 'primeng/image';
 import {BookDialogHelperService} from '../../../../book/components/book-browser/book-dialog-helper.service';
 import {LibraryService} from '../../../../book/service/library.service';
-import {TagColor, TagComponent} from '../../../../../shared/components/tag/tag.component';
+import {TagComponent} from '../../../../../shared/components/tag/tag.component';
 import {TaskHelperService} from '../../../../settings/task-management/task-helper.service';
 import {AGE_RATING_OPTIONS, CONTENT_RATING_LABELS, fileSizeRanges, matchScoreRanges, pageCountRanges} from '../../../../book/components/book-browser/book-filter/book-filter.config';
 import {BookNavigationService} from '../../../../book/service/book-navigation.service';
@@ -416,6 +416,7 @@ export class MetadataViewerComponent implements OnInit, OnChanges, AfterViewChec
                           }
                         },
                         error: () => {
+                          // BookService shows the deletion failure and the current book stays open.
                         }
                       });
                     }
@@ -487,7 +488,7 @@ export class MetadataViewerComponent implements OnInit, OnChanges, AfterViewChec
     if (!this.originalRecommendedBooks) return;
     const bookInSeriesIds = new Set(this.bookInSeries.map(book => book.id));
     this.recommendedBooks = this.originalRecommendedBooks.filter(
-      rec => !bookInSeriesIds.has(rec.book.id)
+      rec => rec.book.id !== book?.id && !bookInSeriesIds.has(rec.book.id)
     );
   }
 
@@ -524,7 +525,7 @@ export class MetadataViewerComponent implements OnInit, OnChanges, AfterViewChec
 
   getReadButtonIcon(book: Book): string {
     const isAudiobook = book.primaryFile?.bookType === 'AUDIOBOOK';
-    return (isAudiobook || this.isInProgressStatus()) ? 'pi pi-play' : 'pi pi-book';
+    return isAudiobook ? 'pi pi-play' : 'pi pi-book';
   }
 
   download(book: Book) {
@@ -709,7 +710,7 @@ export class MetadataViewerComponent implements OnInit, OnChanges, AfterViewChec
       }
 
       this.bookService.updateBookReadStatus(book.id, status).subscribe({
-        next: (updatedBooks) => {
+        next: () => {
           this.selectedReadStatus = status;
           this.messageService.add({
             severity: 'success',
@@ -1002,45 +1003,11 @@ export class MetadataViewerComponent implements OnInit, OnChanges, AfterViewChec
     return null;
   }
 
-  getKoProgressPercent(book: Book): number | null {
-    if (book.koreaderProgress?.percentage != null) {
-      return book.koreaderProgress.percentage;
-    }
-    return null;
-  }
-
-  getKoboProgressPercent(book: Book): number | null {
-    if (book.koboProgress?.percentage != null) {
-      return book.koboProgress.percentage;
-    }
-    return null;
-  }
-
-  getProgressCount(book: Book): number {
-    let count = 0;
-    if (this.getProgressPercent(book) !== null) count++;
-    if (this.getKoProgressPercent(book) !== null) count++;
-    if (this.getKoboProgressPercent(book) !== null) count++;
-    return count;
-  }
-
   getFileExtension(filePath?: string): string | null {
     if (!filePath) return null;
     const parts = filePath.split('.');
     if (parts.length < 2) return null;
     return parts.pop()?.toUpperCase() || null;
-  }
-
-  getUniqueAlternativeFormatTypes(book: Book): BookType[] {
-    if (!book.alternativeFormats?.length) return [];
-    const primaryType = book.primaryFile?.bookType;
-    const uniqueTypes = new Set<BookType>();
-    for (const format of book.alternativeFormats) {
-      if (format.bookType && format.bookType !== primaryType) {
-        uniqueTypes.add(format.bookType);
-      }
-    }
-    return [...uniqueTypes];
   }
 
   getDisplayFormat(bookFile?: BookFile | null): string | null {
@@ -1087,80 +1054,20 @@ export class MetadataViewerComponent implements OnInit, OnChanges, AfterViewChec
     }
   }
 
-  getFileTypeBgColor(fileType: string | null | undefined): string {
-    if (!fileType) return 'var(--p-gray-500)';
-    const type = fileType.toLowerCase();
-    return `var(--book-type-${type}-color, var(--p-gray-500))`;
-  }
+  private languages?: Intl.DisplayNames;
+  private locale?: string;
 
-  getStarColorScaled(rating?: number | null, maxScale: number = 5): string {
-    if (rating == null) {
-      return 'rgb(203, 213, 225)';
+  languageName(code: string): string {
+    const locale = this.t.getActiveLang();
+    try {
+      if (!this.languages || this.locale !== locale) {
+        this.languages = new Intl.DisplayNames(locale, {type: 'language'});
+        this.locale = locale;
+      }
+      return this.languages.of(code) ?? code;
+    } catch {
+      return code;
     }
-    const normalized = rating / maxScale;
-    if (normalized >= 0.9) {
-      return 'rgb(34, 197, 94)';
-    } else if (normalized >= 0.75) {
-      return 'rgb(52, 211, 153)';
-    } else if (normalized >= 0.6) {
-      return 'rgb(234, 179, 8)';
-    } else if (normalized >= 0.4) {
-      return 'rgb(249, 115, 22)';
-    } else {
-      return 'rgb(239, 68, 68)';
-    }
-  }
-
-
-  getMatchScoreColor(score: number): TagColor {
-    if (score >= 0.95) return 'emerald';
-    if (score >= 0.90) return 'green';
-    if (score >= 0.80) return 'lime';
-    if (score >= 0.70) return 'yellow';
-    if (score >= 0.60) return 'amber';
-    if (score >= 0.50) return 'orange';
-    if (score >= 0.40) return 'red';
-    if (score >= 0.30) return 'rose';
-    return 'pink';
-  }
-
-  getStatusColor(status: string | null | undefined): TagColor {
-    const normalized = status?.toUpperCase() ?? '';
-    switch (normalized) {
-      case 'UNREAD':
-        return 'gray';
-      case 'PAUSED':
-        return 'zinc';
-      case 'READING':
-        return 'blue';
-      case 'RE_READING':
-        return 'indigo';
-      case 'READ':
-        return 'green';
-      case 'PARTIALLY_READ':
-        return 'yellow';
-      case 'ABANDONED':
-        return 'red';
-      case 'WONT_READ':
-        return 'pink';
-      default:
-        return 'gray';
-    }
-  }
-
-  getProgressColor(progress: number | null | undefined): TagColor {
-    if (progress == null) return 'gray';
-    return 'blue';
-  }
-
-  getKoProgressColor(progress: number | null | undefined): TagColor {
-    if (progress == null) return 'gray';
-    return 'amber';
-  }
-
-  getKOReaderPercentage(book: Book): number | null {
-    const p = book?.koreaderProgress?.percentage;
-    return p != null ? Math.round(p * 10) / 10 : null;
   }
 
   getRatingTooltip(book: Book, source: 'amazon' | 'goodreads' | 'hardcover' | 'lubimyczytac' | 'ranobedb' | 'audible'): string {
@@ -1209,7 +1116,7 @@ export class MetadataViewerComponent implements OnInit, OnChanges, AfterViewChec
 
   getStatusLabel(value: string): string {
     const option = this.readStatusOptions.find(o => o.value === value);
-    return option ? this.t.translate(option.labelKey).toUpperCase() : 'UNSET';
+    return option ? this.t.translate(option.labelKey) : this.t.translate('metadata.viewer.readStatusUnset');
   }
 
 

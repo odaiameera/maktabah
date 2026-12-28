@@ -1,6 +1,7 @@
 package org.booklore.util;
 
 import org.booklore.config.AppProperties;
+import org.booklore.config.Branding;
 import org.booklore.exception.ApiError;
 import org.booklore.model.dto.settings.CoverCroppingSettings;
 import org.booklore.model.entity.BookMetadataEntity;
@@ -290,7 +291,7 @@ public class FileService {
             }
 
             HttpHeaders headers = new HttpHeaders();
-            headers.set(HttpHeaders.USER_AGENT, "BookLore/1.0 (Book and Comic Metadata Fetcher; +https://github.com/booklore-app/booklore)");
+            headers.set(HttpHeaders.USER_AGENT, Branding.METADATA_USER_AGENT);
             headers.set(HttpHeaders.ACCEPT, "image/*");
 
             HttpEntity<String> entity = new HttpEntity<>(headers);

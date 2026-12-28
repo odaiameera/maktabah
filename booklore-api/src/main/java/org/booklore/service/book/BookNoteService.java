@@ -9,11 +9,14 @@ import org.booklore.model.dto.CreateBookNoteRequest;
 import org.booklore.model.entity.BookEntity;
 import org.booklore.model.entity.BookLoreUserEntity;
 import org.booklore.model.entity.BookNoteEntity;
+import org.booklore.model.enums.SearchAggregateType;
 import org.booklore.repository.BookNoteRepository;
 import org.booklore.repository.BookRepository;
 import org.booklore.repository.UserRepository;
+import org.booklore.service.search.worker.SearchOutboxService;
 import jakarta.persistence.EntityNotFoundException;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,7 +24,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class BookNoteService {
 
     private final BookNoteRepository bookNoteRepository;
@@ -29,6 +32,8 @@ public class BookNoteService {
     private final UserRepository userRepository;
     private final BookNoteMapper mapper;
     private final AuthenticationService authenticationService;
+    @Autowired(required = false)
+    private SearchOutboxService searchOutboxService;
 
     @Transactional(readOnly = true)
     public List<BookNote> getNotesForBook(Long bookId) {
@@ -66,6 +71,9 @@ public class BookNoteService {
         }
 
         BookNoteEntity savedNote = bookNoteRepository.save(noteEntity);
+        if (searchOutboxService != null) {
+            searchOutboxService.enqueueNoteUpsert(SearchAggregateType.BOOK_NOTE, savedNote.getId());
+        }
         return mapper.toDto(savedNote);
     }
 
@@ -74,5 +82,8 @@ public class BookNoteService {
         BookLoreUser currentUser = authenticationService.getAuthenticatedUser();
         BookNoteEntity note = bookNoteRepository.findByIdAndUserId(noteId, currentUser.getId()).orElseThrow(() -> new EntityNotFoundException("Note not found: " + noteId));
         bookNoteRepository.delete(note);
+        if (searchOutboxService != null) {
+            searchOutboxService.enqueueNoteDelete(SearchAggregateType.BOOK_NOTE, String.valueOf(noteId));
+        }
     }
 }

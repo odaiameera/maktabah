@@ -1,14 +1,14 @@
 # Forward Auth with Reverse Proxy
 
-BookLore supports **Forward Auth**, allowing you to specify when a user is logged in using a reverse proxy and existing SSO provider.
+Maktabah supports **Forward Auth**, allowing you to specify when a user is logged in using a reverse proxy and existing SSO provider.
 
 ## ⚠️ Security
 
-** Important**: Enabling forward auth means BookLore will **fully trust headers sent by the reverse proxy**. Never expose BookLore directly to the internet when using forward auth - always route through your authenticated proxy, otherwise outsiders can attempt to impersonate any username they know about.
+** Important**: Enabling forward auth means Maktabah will **fully trust headers sent by the reverse proxy**. Never expose Maktabah directly to the internet when using forward auth - always route through your authenticated proxy, otherwise outsiders can attempt to impersonate any username they know about.
 
 ## Configuration
 
-Provide BookLore with the following environment variables:
+Provide Maktabah with the following environment variables:
 
 ```bash
 # Allows Forward Auth
@@ -37,8 +37,9 @@ REMOTE_AUTH_GROUPS_DELIMITER=\\s+          # Regex pattern for splitting groups.
 ```yaml
 services:
   booklore:
-    image: ghcr.io/booklore-app/booklore:latest
+    image: ghcr.io/odaiameera/maktabah:latest
     environment:
+      - SEARCH_ENABLED=false  # This example runs without Meilisearch or Ollama.
       # Forward Auth Configuration
       - REMOTE_AUTH_ENABLED=true
       - REMOTE_AUTH_CREATE_NEW_USERS=true
@@ -53,7 +54,7 @@ services:
 
 ## Setting Up Defaults Permissions
 
-1. **Access Admin Settings**: Log in to Booklore as an admin user
+1. **Access Admin Settings**: Log in to Maktabah as an admin user
 2. **Navigate to Authentication Settings**: Go to Settings → Authentication
 3. **Configure OIDC Auto-Provision** (even if not using OIDC):
    - Enable "Auto User Provisioning". You might need to enter a bogus URL to enable it temporarily.

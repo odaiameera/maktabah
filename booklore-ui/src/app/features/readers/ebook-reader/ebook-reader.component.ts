@@ -90,6 +90,7 @@ export class EbookReaderComponent implements OnInit, OnDestroy {
 
   protected bookId!: number;
   protected altBookType?: string;
+  protected requestedFileId?: number;
 
   private hasLoadedOnce = false;
   private _fileUrl: string | null = null;
@@ -224,25 +225,34 @@ export class EbookReaderComponent implements OnInit, OnDestroy {
 
   private loadBookFromAPI(): Observable<void> {
     this.bookId = +this.route.snapshot.paramMap.get('bookId')!;
-    this.altBookType = this.route.snapshot.queryParamMap.get('bookType') ?? undefined;
+    const qMap = this.route.snapshot.queryParamMap;
+    this.altBookType = qMap.get('bookType') ?? undefined;
+    this.requestedFileId = qMap.get('fileId') ? +qMap.get('fileId')! : undefined;
+    const deepLinkCfi = qMap.get('cfi');
+    const deepLinkHref = qMap.get('href');
+    const deepLinkSpine = qMap.get('spine') != null ? +qMap.get('spine')! : null;
 
     return this.bookService.getBookByIdFromAPI(this.bookId, false).pipe(
       switchMap((book) => {
         this.book = book;
 
-        // Use alternative bookType from query param if provided, otherwise use primary
-        const bookType = (this.altBookType as BookType) ?? book.primaryFile?.bookType!;
-
-        // Determine which file ID to use for progress tracking
+        // Determine which file ID and format to open, respecting explicit fileId for multi-edition books
         let bookFileId: number | undefined;
-        if (this.altBookType) {
-          // Look for the alternative format file with matching type
+        let resolvedType: BookType | undefined;
+        if (this.requestedFileId) {
+          const matched = [book.primaryFile, ...(book.alternativeFormats || [])]
+            .find(f => f?.id === this.requestedFileId);
+          bookFileId = matched?.id ?? this.requestedFileId;
+          resolvedType = (matched?.bookType as BookType) ?? (this.altBookType as BookType) ?? book.primaryFile?.bookType;
+        } else if (this.altBookType) {
           const altFile = book.alternativeFormats?.find(f => f.bookType === this.altBookType);
           bookFileId = altFile?.id;
+          resolvedType = this.altBookType as BookType;
         } else {
-          // Use the primary file
           bookFileId = book.primaryFile?.id;
+          resolvedType = book.primaryFile?.bookType;
         }
+        const bookType = resolvedType!;
 
         return this.stateService.initializeState(this.bookId, bookFileId!).pipe(
           map(() => ({book, bookType, bookFileId}))
@@ -256,8 +266,8 @@ export class EbookReaderComponent implements OnInit, OnDestroy {
         // Use streaming for EPUB if query param is set, blob loading otherwise (default)
         const useStreaming = this.route.snapshot.queryParamMap.get('streaming') === 'true';
         const loadBook$ = bookType === 'EPUB' && useStreaming
-          ? this.viewManager.loadEpubStreaming(this.bookId, this.altBookType)
-          : this.loadBookBlob();
+          ? this.viewManager.loadEpubStreaming(this.bookId, this.altBookType, bookFileId)
+          : this.loadBookBlob(bookFileId);
 
         return loadBook$.pipe(
           tap(() => {
@@ -270,8 +280,13 @@ export class EbookReaderComponent implements OnInit, OnDestroy {
           switchMap(() => {
             if (!this.hasLoadedOnce) {
               this.hasLoadedOnce = true;
-              // Navigate to saved position if progress exists, otherwise go to first page
-              if (book.epubProgress?.cfi) {
+              if (deepLinkCfi) {
+                return this.viewManager.goTo(deepLinkCfi);
+              } else if (deepLinkHref) {
+                return this.viewManager.goTo(deepLinkHref);
+              } else if (deepLinkSpine !== null && !Number.isNaN(deepLinkSpine) && deepLinkSpine >= 0) {
+                return this.viewManager.goTo(deepLinkSpine);
+              } else if (book.epubProgress?.cfi) {
                 return this.viewManager.goTo(book.epubProgress.cfi);
               } else if (book.epubProgress?.percentage && book.epubProgress.percentage > 0) {
                 return this.viewManager.goToFraction(book.epubProgress.percentage / 100);
@@ -286,8 +301,8 @@ export class EbookReaderComponent implements OnInit, OnDestroy {
     );
   }
 
-  private loadBookBlob(): Observable<void> {
-    return this.bookFileService.getFileContent(this.bookId, this.altBookType).pipe(
+  private loadBookBlob(bookFileId?: number): Observable<void> {
+    return this.bookFileService.getFileContent(this.bookId, this.altBookType, bookFileId).pipe(
       switchMap(fileBlob => {
         const fileUrl = URL.createObjectURL(fileBlob);
         this._fileUrl = fileUrl;

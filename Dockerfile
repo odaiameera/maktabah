@@ -6,11 +6,12 @@ WORKDIR /angular-app
 COPY ./booklore-ui/package.json ./booklore-ui/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm \
     npm config set registry https://registry.npmjs.org/ \
-    && npm ci --force
+    && npm ci
 
 COPY ./booklore-ui /angular-app/
 
-RUN npm run build --configuration=production
+ARG APP_REVISION=develop
+RUN npm run build -- --configuration=production --define "MAKTABAH_REVISION='$APP_REVISION'"
 
 # Stage 2: Build the Spring Boot app with Gradle
 FROM gradle:9.3.1-jdk25-alpine AS springboot-build
@@ -30,7 +31,7 @@ COPY ./booklore-api/src /springboot-app/src
 COPY --from=angular-build /angular-app/dist/booklore/browser /springboot-app/src/main/resources/static
 
 # Inject version into application.yaml using yq
-ARG APP_VERSION
+ARG APP_VERSION=development
 RUN apk add --no-cache yq && \
     yq eval '.app.version = strenv(APP_VERSION)' -i /springboot-app/src/main/resources/application.yaml
 
@@ -44,14 +45,14 @@ ARG APP_VERSION
 ARG APP_REVISION
 
 # Set OCI labels
-LABEL org.opencontainers.image.title="BookLore" \
-      org.opencontainers.image.description="BookLore: A self-hosted, multi-user digital library with smart shelves, auto metadata, Kobo & KOReader sync, BookDrop imports, OPDS support, and a built-in reader for EPUB, PDF, and comics." \
-      org.opencontainers.image.source="https://github.com/booklore-app/booklore" \
-      org.opencontainers.image.url="https://github.com/booklore-app/booklore" \
-      org.opencontainers.image.documentation="https://booklore.org/docs/getting-started" \
+LABEL org.opencontainers.image.title="Maktabah" \
+      org.opencontainers.image.description="Maktabah, a self-hosted library with hybrid search across books, passages and notes. Based on BookLore." \
+      org.opencontainers.image.source="https://github.com/odaiameera/maktabah" \
+      org.opencontainers.image.url="https://github.com/odaiameera/maktabah" \
+      org.opencontainers.image.documentation="https://github.com/odaiameera/maktabah/blob/main/example-docker/MAKTABAH.md" \
       org.opencontainers.image.version=$APP_VERSION \
       org.opencontainers.image.revision=$APP_REVISION \
-      org.opencontainers.image.licenses="GPL-3.0" \
+      org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.base.name="docker.io/library/eclipse-temurin:25-jre-alpine"
 
 ENV JAVA_TOOL_OPTIONS="-XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError"
@@ -63,6 +64,8 @@ RUN apk update && apk add --no-cache su-exec libstdc++ libgcc && \
 COPY docker/unrar/unrar-${TARGETARCH} /usr/local/bin/unrar
 RUN chmod 755 /usr/local/bin/unrar
 
+COPY licenses/ /usr/share/doc/maktabah/licenses/
+COPY LICENSE NOTICE /usr/share/doc/maktabah/
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 COPY --from=springboot-build /springboot-app/build/libs/booklore-api-0.0.1-SNAPSHOT.jar /app/app.jar

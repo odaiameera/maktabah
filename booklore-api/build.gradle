@@ -131,7 +131,10 @@ hibernate {
 
 test {
     useJUnitPlatform()
-    jvmArgs("-XX:+EnableDynamicAgentLoading")
+    // The full integration suite caches multiple Spring applications with separate H2 databases.
+    maxHeapSize = '1536m'
+    systemProperty 'app.search.worker-enabled', 'false'
+    jvmArgs("-XX:+EnableDynamicAgentLoading", "-XX:+ExitOnOutOfMemoryError")
     finalizedBy jacocoTestReport
 }
 

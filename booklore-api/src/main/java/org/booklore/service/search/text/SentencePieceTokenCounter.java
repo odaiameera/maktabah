@@ -9,6 +9,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,15 +31,25 @@ public class SentencePieceTokenCounter {
     private static final char METASPACE = '\u2581'; // ▁
     private static final float UNK_PENALTY = -18.0f;
 
-    private final Map<String, Float> vocabScores;
-    private final int maxPieceLength;
-    private final boolean exactVocabLoaded;
+    // Spring may keep several application contexts alive in the same JVM.
+    // Share the read-only 250k-piece dictionary, but keep tokenization state local to each call.
+    private record Vocabulary(Map<String, Float> scores, int maxPieceLength) {}
+
+    private static final class Bundled {
+        static final Vocabulary VOCABULARY = loadVocabulary(VOCAB_RESOURCE);
+    }
+
+    private final Vocabulary vocabulary;
 
     public SentencePieceTokenCounter() {
-        this(VOCAB_RESOURCE);
+        vocabulary = Bundled.VOCABULARY;
     }
 
     SentencePieceTokenCounter(String resourcePath) {
+        vocabulary = loadVocabulary(resourcePath);
+    }
+
+    private static Vocabulary loadVocabulary(String resourcePath) {
         Map<String, Float> scores = new HashMap<>(262_144);
         int maxLen = 1;
         boolean loaded = false;
@@ -66,17 +77,16 @@ public class SentencePieceTokenCounter {
             log.warn("Could not load bundled SentencePiece vocabulary ({}), falling back to conservative UTF-8 subword estimator: {}",
                     resourcePath, e.getMessage());
         }
-        this.vocabScores = scores;
-        this.maxPieceLength = maxLen;
-        this.exactVocabLoaded = loaded;
         if (loaded) {
             log.info("Loaded pure-Java SentencePiece Unigram vocabulary for nomic-embed-text-v2-moe ({} pieces, maxLen={})",
                     scores.size(), maxLen);
+            return new Vocabulary(Collections.unmodifiableMap(scores), maxLen);
         }
+        return new Vocabulary(Map.of(), 1);
     }
 
     public boolean isExactVocabLoaded() {
-        return exactVocabLoaded;
+        return !vocabulary.scores().isEmpty();
     }
 
     /**
@@ -86,7 +96,7 @@ public class SentencePieceTokenCounter {
         if (text == null || text.isEmpty()) {
             return 0;
         }
-        if (!exactVocabLoaded) {
+        if (!isExactVocabLoaded()) {
             return estimateConservativeTokens(text);
         }
         return tokenizePieces(text).size();
@@ -112,7 +122,7 @@ public class SentencePieceTokenCounter {
         if (normalized.isEmpty()) {
             return List.of();
         }
-        if (!exactVocabLoaded) {
+        if (!isExactVocabLoaded()) {
             // Fallback word/character split
             int est = estimateConservativeTokens(normalized);
             List<String> dummy = new ArrayList<>(est);
@@ -154,7 +164,7 @@ public class SentencePieceTokenCounter {
             if (base == Float.NEGATIVE_INFINITY) {
                 continue;
             }
-            int limit = Math.min(n, i + maxPieceLength);
+            int limit = Math.min(n, i + vocabulary.maxPieceLength());
             boolean matchedSingleCodePoint = false;
             for (int j = i + 1; j <= limit; j++) {
                 // Avoid splitting UTF-16 surrogate pairs mid-codepoint
@@ -162,7 +172,7 @@ public class SentencePieceTokenCounter {
                     continue;
                 }
                 String sub = input.substring(i, j);
-                Float pieceScore = vocabScores.get(sub);
+                Float pieceScore = vocabulary.scores().get(sub);
                 if (pieceScore != null) {
                     if (j == i + 1 || (j == i + 2 && Character.isSurrogatePair(input.charAt(i), input.charAt(i + 1)))) {
                         matchedSingleCodePoint = true;
@@ -191,7 +201,7 @@ public class SentencePieceTokenCounter {
         while (cur > 0) {
             int prev = bestPrev[cur];
             String piece = input.substring(prev, cur);
-            if (!vocabScores.containsKey(piece)) {
+            if (!vocabulary.scores().containsKey(piece)) {
                 int utf8Bytes = piece.getBytes(StandardCharsets.UTF_8).length;
                 for (int b = 0; b < utf8Bytes; b++) {
                     reversed.add("<unk>");

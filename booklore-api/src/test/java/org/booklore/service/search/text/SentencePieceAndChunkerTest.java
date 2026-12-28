@@ -32,6 +32,16 @@ class SentencePieceAndChunkerTest {
     }
 
     @Test
+    void customResourceFallbackDoesNotAffectBundledVocabulary() {
+        var fallback = new SentencePieceTokenCounter("/search/missing-vocabulary.tsv.gz");
+        assertThat(fallback.isExactVocabLoaded()).isFalse();
+        assertThat(fallback.countTokens("A short chapter")).isPositive();
+        var another = new SentencePieceTokenCounter();
+        assertThat(another.isExactVocabLoaded()).isTrue();
+        assertThat(another.tokenizePieces("A short chapter")).isEqualTo(tokenCounter.tokenizePieces("A short chapter"));
+    }
+
+    @Test
     void chunksHeavilyVocalizedClassicalArabicStrictlyWithin512TokenCeiling() {
         String vocalizedSentence = "اعْلَمْ أَنَّ فَنَّ التَّارِيخِ فَنٌّ عَزِيزُ الْمَذْهَبِ شَرِيفُ الْغَايَةِ، "
                 + "إِذْ هُوَ يُوقِفُنَا عَلَى أَحْوَالِ الْمَاضِينَ مِنَ الْأُمَمِ فِي أَخْلَاقِهِمْ، "

@@ -62,6 +62,14 @@ export class ReaderHeaderComponent implements OnInit, OnDestroy {
     this.headerService.openLeftSidebar('search');
   }
 
+  onOpenStudyAi(): void {
+    this.headerService.openLeftSidebar('ai');
+  }
+
+  onToggleReadAloud(): void {
+    this.headerService.toggleReadAloud();
+  }
+
   onCreateBookmark(): void {
     this.headerService.createBookmark();
   }

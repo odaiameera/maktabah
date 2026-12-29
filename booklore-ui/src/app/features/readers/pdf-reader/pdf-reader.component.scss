@@ -1,46 +1,339 @@
+.maktabah-pdf-shell {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--pdf-desk-bg, #0d1612);
+  color: var(--pdf-chrome-fg, #e8e5dc);
+  overflow: hidden;
+}
+
 .loading-container {
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 100vh;
-  position: relative;
-  background: #1a1a1a;
+  height: 100dvh;
+  background: var(--pdf-desk-bg, #0d1612);
 }
 
-::ng-deep .toolbar-btn,
-::ng-deep .close-reader-btn {
+.maktabah-pdf-header {
+  --hdr-border: color-mix(in srgb, var(--pdf-chrome-fg) 13%, transparent);
+  height: 52px;
+  min-height: 52px;
+  padding: 0 0.85rem;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: var(--pdf-chrome-bg);
+  color: var(--pdf-chrome-fg);
+  border-bottom: 1px solid var(--hdr-border);
+  z-index: 40;
+}
+
+.header-left,
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+}
+
+.header-center {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.book-title-editorial {
+  font: 600 0.96rem/1.25 Georgia, "Amiri", serif;
+  letter-spacing: -0.015em;
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdf-icon-btn {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   border: none;
-  border-radius: 6px;
+  border-radius: 9px;
   background: transparent;
-  color: #2a2a2a;
+  color: var(--pdf-chrome-fg);
+  opacity: 0.82;
   cursor: pointer;
-  margin-left: 4px;
-  margin-right: 2px;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: all 0.15s ease;
 
-  &:hover {
-    background: rgba(0, 0, 0, 0.1);
+  &.small {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
   }
 
-  svg {
-    flex-shrink: 0;
+  &:hover:not(:disabled),
+  &.active {
+    opacity: 1;
+    background: color-mix(in srgb, var(--pdf-chrome-fg) 10%, transparent);
+  }
+
+  &.active {
+    color: #2f6b53;
+  }
+
+  &:disabled {
+    opacity: 0.32;
+    cursor: not-allowed;
+  }
+
+  &.close-btn:hover {
+    color: #ef4444;
+    background: rgba(239, 68, 68, 0.12);
   }
 }
 
-::ng-deep .pdf-dark .toolbar-btn,
-::ng-deep .pdf-dark .close-reader-btn {
-  color: #e8e8e8;
+.dark-chrome .pdf-icon-btn.active {
+  color: #52b788;
+}
 
-  &:hover {
-    background: rgba(255, 255, 255, 0.15);
+.page-stepper,
+.zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.15rem 0.3rem;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--pdf-chrome-fg) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--pdf-chrome-fg) 10%, transparent);
+}
+
+.page-num-input {
+  width: 44px;
+  border: none;
+  background: transparent;
+  color: var(--pdf-chrome-fg);
+  text-align: center;
+  font: 600 0.82rem/1 'Segoe UI', sans-serif;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+
+  &::-webkit-outer-spin-button,
+  &::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  &:focus {
+    outline: none;
   }
 }
 
-::ng-deep .close-reader-btn:hover {
-  color: #ff6b6b;
+.page-total {
+  font-size: 0.78rem;
+  opacity: 0.68;
+  padding-right: 0.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.zoom-preset-btn {
+  border: none;
+  background: transparent;
+  color: var(--pdf-chrome-fg);
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0 0.35rem;
+  cursor: pointer;
+}
+
+/* Appearance Popover */
+.appearance-menu-anchor {
+  position: relative;
+}
+
+.popover-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+}
+
+.appearance-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 300px;
+  padding: 0.9rem;
+  border-radius: 14px;
+  background: var(--pdf-chrome-bg);
+  color: var(--pdf-chrome-fg);
+  border: 1px solid color-mix(in srgb, var(--pdf-chrome-fg) 16%, transparent);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.pop-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.pop-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.68;
+}
+
+.theme-swatches {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+
+.theme-chip {
+  padding: 0.45rem 0.6rem;
+  border-radius: 9px;
+  border: 2px solid rgba(128, 128, 128, 0.25);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+
+  &.selected {
+    border-color: #2f6b53;
+    transform: translateY(-1px);
+  }
+}
+
+.dark-chrome .theme-chip.selected {
+  border-color: #52b788;
+}
+
+.pop-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.pop-pill {
+  padding: 0.32rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--pdf-chrome-fg) 16%, transparent);
+  background: transparent;
+  color: var(--pdf-chrome-fg);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &.active {
+    background: #244c3c;
+    border-color: #2f6b53;
+    color: #fff;
+  }
+}
+
+/* Split-Screen Workspace Row */
+.pdf-workspace-row {
+  display: flex;
+  flex-direction: row;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.pdf-stage {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  position: relative;
+  background: var(--pdf-desk-bg);
+
+  ::ng-deep ngx-extended-pdf-viewer {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  &.hide-native-toolbar ::ng-deep #toolbarContainer {
+    display: none !important;
+  }
+
+  &.hide-native-toolbar ::ng-deep #viewerContainer {
+    top: 0 !important;
+  }
+
+  ::ng-deep #viewerContainer {
+    background: var(--pdf-desk-bg) !important;
+  }
+
+  ::ng-deep .pdfViewer .page {
+    border: none !important;
+    border-radius: 4px;
+    margin: 14px auto !important;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18) !important;
+    transition: filter 0.22s ease, transform 0.2s ease;
+  }
+
+  /* --- True PDF Paper & Night Reading Themes --- */
+  &[data-paper-theme='parchment'] ::ng-deep .pdfViewer .page canvas {
+    filter: sepia(0.18) brightness(0.985) contrast(0.98);
+  }
+
+  &[data-paper-theme='sepia'] ::ng-deep .pdfViewer .page canvas {
+    filter: sepia(0.42) brightness(0.95) contrast(0.96);
+  }
+
+  &[data-paper-theme='forest'] ::ng-deep .pdfViewer .page canvas {
+    filter: invert(0.90) hue-rotate(180deg) sepia(0.11) saturate(0.85) contrast(0.97);
+  }
+
+  &[data-paper-theme='amoled'] ::ng-deep .pdfViewer .page canvas {
+    filter: invert(0.96) hue-rotate(180deg) contrast(1.04);
+  }
+
+  /* --- Margin Auto-Trim (Crops excessive outer white margins on scanned/academic PDFs) --- */
+  &[data-margin-trim='comfort'] ::ng-deep .pdfViewer .page {
+    overflow: hidden !important;
+
+    .canvasWrapper,
+    .textLayer,
+    .annotationLayer,
+    .annotationEditorLayer {
+      transform: scale(1.12);
+      transform-origin: center center;
+    }
+  }
+
+  &[data-margin-trim='deep'] ::ng-deep .pdfViewer .page {
+    overflow: hidden !important;
+
+    .canvasWrapper,
+    .textLayer,
+    .annotationLayer,
+    .annotationEditorLayer {
+      transform: scale(1.22);
+      transform-origin: center center;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .desktop-only {
+    display: none !important;
+  }
+
+  .header-center {
+    display: none;
+  }
 }

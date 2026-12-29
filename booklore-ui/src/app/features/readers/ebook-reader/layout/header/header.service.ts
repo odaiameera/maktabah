@@ -30,11 +30,15 @@ export class ReaderHeaderService {
   private _showMetadata = new Subject<void>();
   private _toggleFullscreen = new Subject<void>();
   private _showShortcutsHelp = new Subject<void>();
+  private _toggleReadAloud = new Subject<void>();
+  private _openWorkbenchTab = new Subject<'notes' | 'search' | 'connections' | 'ai'>();
   private _isFullscreen = new BehaviorSubject<boolean>(false);
   showControls$ = this._showControls.asObservable();
   showMetadata$ = this._showMetadata.asObservable();
   toggleFullscreen$ = this._toggleFullscreen.asObservable();
   showShortcutsHelp$ = this._showShortcutsHelp.asObservable();
+  toggleReadAloud$ = this._toggleReadAloud.asObservable();
+  openWorkbenchTab$ = this._openWorkbenchTab.asObservable();
   fullscreenState$ = this._isFullscreen.asObservable();
 
   get currentState() {
@@ -67,8 +71,12 @@ export class ReaderHeaderService {
     this.sidebarService.open();
   }
 
-  openLeftSidebar(tab?: 'search' | 'notes'): void {
-    this.leftSidebarService.open(tab);
+  openLeftSidebar(tab?: 'search' | 'notes' | 'connections' | 'ai'): void {
+    this._openWorkbenchTab.next(tab || 'notes');
+  }
+
+  toggleReadAloud(): void {
+    this._toggleReadAloud.next();
   }
 
   createBookmark(): void {

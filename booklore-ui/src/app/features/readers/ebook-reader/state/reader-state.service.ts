@@ -29,6 +29,11 @@ export class ReaderStateService {
 
   private readonly BASE_FONTS = [
     {name: 'Publisher\'s', value: null},
+    {name: 'Maktabah Editorial (Literata + Amiri)', value: '"Literata", "Amiri", Georgia, serif'},
+    {name: 'Amiri (Classical Arabic Naskh)', value: '"Amiri", "Noto Naskh Arabic", serif'},
+    {name: 'Noto Naskh Arabic', value: '"Noto Naskh Arabic", "Amiri", serif'},
+    {name: 'IBM Plex Sans Arabic', value: '"IBM Plex Sans Arabic", "Segoe UI", sans-serif'},
+    {name: 'Georgia Editorial', value: 'Georgia, "Amiri", serif'},
     {name: 'Serif', value: 'serif'},
     {name: 'Sans-Serif', value: 'sans-serif'},
     {name: 'Monospace', value: 'monospace'},

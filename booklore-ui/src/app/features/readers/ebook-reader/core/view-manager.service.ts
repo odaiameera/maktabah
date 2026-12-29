@@ -172,6 +172,15 @@ export class ReaderViewManagerService {
     this.view?.deselect();
   }
 
+  getVisibleSectionText(): string {
+    const renderer = this.getRenderer();
+    if (!renderer) return '';
+    const contents = renderer.getContents?.();
+    if (!contents || contents.length === 0) return '';
+    const doc = contents[0]?.doc;
+    return doc?.body?.innerText?.trim() || '';
+  }
+
   addAnnotation(annotation: Annotation): Observable<{index: number; label: string} | undefined> {
     return this.annotationService.addAnnotation(this.view, annotation);
   }

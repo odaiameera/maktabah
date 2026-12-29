@@ -38,6 +38,7 @@ public class AppProperties {
         private String meilisearchApiKey = "";
         private String ollamaUrl = "http://host.docker.internal:11434";
         private String ollamaModel = "nomic-embed-text-v2-moe";
+        private String ollamaChatModel = "";
         private String ollamaKeepAlive = "15m";
         private int ollamaBatchSize = 24;
         private int vectorDimensions = 256;

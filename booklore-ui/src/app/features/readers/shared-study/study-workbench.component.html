@@ -1,0 +1,382 @@
+@if (isOpen) {
+  @if (!isDocked) {
+    <div class="workbench-backdrop" (click)="closeWorkbench()"></div>
+  }
+  <aside
+    class="study-workbench"
+    [class.docked]="isDocked"
+    [class.dark]="isDark"
+    [style.--wb-bg]="themeBg"
+    [style.--wb-fg]="themeFg"
+    (click)="$event.stopPropagation()">
+
+    <header class="wb-header">
+      <div class="wb-title-row">
+        <span class="wb-title">Study Workbench</span>
+        <div class="wb-header-actions">
+          <button
+            type="button"
+            class="wb-icon-btn"
+            (click)="exportMarkdownStudyGuide()"
+            [disabled]="isExporting"
+            title="Export highlights & notes to Markdown (Obsidian)">
+            <app-reader-icon name="download" [size]="16"></app-reader-icon>
+          </button>
+          <button
+            type="button"
+            class="wb-icon-btn desktop-dock-btn"
+            [class.active]="isDocked"
+            (click)="toggleDocked()"
+            [title]="isDocked ? 'Float as overlay drawer' : 'Dock side-by-side'">
+            <app-reader-icon name="dock" [size]="16"></app-reader-icon>
+          </button>
+          <button type="button" class="wb-icon-btn" (click)="closeWorkbench()" title="Close workbench">
+            <app-reader-icon name="close" [size]="17"></app-reader-icon>
+          </button>
+        </div>
+      </div>
+
+      <nav class="wb-tabs" role="tablist">
+        <button type="button" class="wb-tab" [class.active]="activeTab === 'notes'" (click)="selectTab('notes')">
+          <app-reader-icon name="note" [size]="15"></app-reader-icon>
+          <span>Notes</span>
+          @if (notes.length + highlights.length > 0) {
+            <span class="wb-badge">{{ notes.length + highlights.length }}</span>
+          }
+        </button>
+        <button type="button" class="wb-tab" [class.active]="activeTab === 'search'" (click)="selectTab('search')">
+          <app-reader-icon name="search" [size]="15"></app-reader-icon>
+          <span>Search</span>
+        </button>
+        <button type="button" class="wb-tab" [class.active]="activeTab === 'connections'" (click)="selectTab('connections')">
+          <app-reader-icon name="link" [size]="15"></app-reader-icon>
+          <span>Library</span>
+        </button>
+        <button type="button" class="wb-tab" [class.active]="activeTab === 'ai'" (click)="selectTab('ai')">
+          <app-reader-icon name="sparkles" [size]="15"></app-reader-icon>
+          <span>Tutor</span>
+        </button>
+      </nav>
+    </header>
+
+    <div class="wb-body">
+      @switch (activeTab) {
+        @case ('notes') {
+          <div class="wb-section">
+            <!-- Quick Margin Note Composer (works even on scanned image-only PDFs!) -->
+            <div class="note-composer">
+              <div class="composer-meta">
+                <span class="location-pill" dir="auto">{{ currentLocationLabel || 'Current Section' }}</span>
+                <div class="color-dots">
+                  @for (c of noteColors; track c) {
+                    <button
+                      type="button"
+                      class="color-dot"
+                      [style.background]="c"
+                      [class.selected]="quickNoteColor === c"
+                      (click)="quickNoteColor = c">
+                    </button>
+                  }
+                </div>
+              </div>
+
+              @if (quickNoteQuote) {
+                <div class="composer-quote" dir="auto">
+                  <span>"{{ quickNoteQuote | slice:0:140 }}{{ quickNoteQuote.length > 140 ? '…' : '' }}"</span>
+                  <button type="button" class="mini-clear" (click)="quickNoteQuote = ''" title="Clear quote">×</button>
+                </div>
+              }
+
+              <textarea
+                dir="auto"
+                rows="3"
+                class="wb-textarea"
+                [(ngModel)]="quickNoteText"
+                placeholder="Write a margin note, reflection, or question…"
+                (keydown.control.enter)="saveQuickMarginNote()"
+                (keydown.meta.enter)="saveQuickMarginNote()">
+              </textarea>
+
+              <div class="composer-footer">
+                @if (editingNoteId !== null) {
+                  <button type="button" class="wb-btn ghost" (click)="resetComposer()">Cancel</button>
+                }
+                <button
+                  type="button"
+                  class="wb-btn primary"
+                  [disabled]="!quickNoteText.trim()"
+                  (click)="saveQuickMarginNote()">
+                  {{ editingNoteId !== null ? 'Update Note' : 'Save Margin Note' }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Filter bar -->
+            @if (notes.length + highlights.length > 0) {
+              <div class="filter-bar">
+                <input
+                  type="text"
+                  dir="auto"
+                  class="wb-input compact"
+                  [(ngModel)]="notesFilterQuery"
+                  placeholder="Filter notes & highlights…" />
+                <div class="color-filter-row">
+                  <button
+                    type="button"
+                    class="filter-chip"
+                    [class.active]="selectedColorFilter === null"
+                    (click)="selectedColorFilter = null">
+                    All
+                  </button>
+                  @for (c of noteColors; track c) {
+                    <button
+                      type="button"
+                      class="color-dot small"
+                      [style.background]="c"
+                      [class.selected]="selectedColorFilter === c"
+                      (click)="selectedColorFilter = selectedColorFilter === c ? null : c">
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- Margin Notes List -->
+            @for (note of filteredNotes; track note.id) {
+              <article class="study-card" (click)="jumpFromAnchor(note.cfi)">
+                <span class="card-accent" [style.background]="note.color || '#FACC15'"></span>
+                <div class="card-main">
+                  <div class="card-top">
+                    <span class="card-loc" dir="auto">{{ note.chapterTitle || 'Margin Note' }}</span>
+                    <div class="card-actions">
+                      <button type="button" class="mini-action" (click)="startEditNote(note, $event)" title="Edit">
+                        <app-reader-icon name="edit" [size]="13"></app-reader-icon>
+                      </button>
+                      <button type="button" class="mini-action danger" (click)="deleteMarginNote(note.id, $event)" title="Delete">
+                        <app-reader-icon name="trash" [size]="13"></app-reader-icon>
+                      </button>
+                    </div>
+                  </div>
+                  @if (note.selectedText) {
+                    <blockquote class="card-quote" dir="auto">{{ note.selectedText }}</blockquote>
+                  }
+                  <p class="card-body" dir="auto">{{ note.noteContent }}</p>
+                </div>
+              </article>
+            }
+
+            <!-- Highlights List -->
+            @for (hl of filteredHighlights; track hl.id) {
+              <article class="study-card highlight-only" (click)="jumpFromAnchor(hl.cfi)">
+                <span class="card-accent" [style.background]="hl.color || '#FACC15'"></span>
+                <div class="card-main">
+                  <div class="card-top">
+                    <span class="card-loc" dir="auto">{{ hl.chapterTitle || 'Highlight' }}</span>
+                    <button type="button" class="mini-action danger" (click)="deleteHighlight(hl.id, $event)" title="Remove highlight">
+                      <app-reader-icon name="trash" [size]="13"></app-reader-icon>
+                    </button>
+                  </div>
+                  <blockquote class="card-quote" dir="auto">{{ hl.text }}</blockquote>
+                  @if (hl.note) {
+                    <p class="card-body" dir="auto">{{ hl.note }}</p>
+                  }
+                </div>
+              </article>
+            }
+
+            @if (notes.length === 0 && highlights.length === 0) {
+              <div class="wb-empty">
+                <p>No highlights or margin notes yet.</p>
+                <span>Select any passage in the book—or type in the box above—to capture ideas and exportable Markdown notes.</span>
+              </div>
+            }
+          </div>
+        }
+
+        @case ('search') {
+          <div class="wb-section">
+            <div class="search-controls">
+              <input
+                type="text"
+                dir="auto"
+                class="wb-input"
+                [(ngModel)]="inBookQuery"
+                (ngModelChange)="onInBookSearchChange()"
+                placeholder="Search inside this book…" />
+
+              <div class="mode-toggle-row">
+                <button
+                  type="button"
+                  class="wb-pill"
+                  [class.active]="inBookMode === 'LEXICAL'"
+                  (click)="setInBookMode('LEXICAL')">
+                  Fast (Exact & Typo)
+                </button>
+                <button
+                  type="button"
+                  class="wb-pill"
+                  [class.active]="inBookMode === 'HYBRID'"
+                  (click)="setInBookMode('HYBRID')">
+                  Concept (Hybrid AI)
+                </button>
+              </div>
+            </div>
+
+            @if (isSearchingBook || isLocalSearching) {
+              <div class="wb-status">Searching book…</div>
+            }
+
+            @for (hit of inBookPassages; track hit.id) {
+              <article class="study-card clickable" (click)="onInBookPassageClick(hit)">
+                <div class="card-main">
+                  <div class="card-top">
+                    <span class="card-loc" dir="auto">{{ hit.chapterTitle || 'Passage' }}</span>
+                    @if (hit.pageNumber) {
+                      <span class="wb-badge">p. {{ hit.pageNumber }}</span>
+                    }
+                  </div>
+                  <p class="card-snippet" dir="auto" [innerHTML]="sanitizeMarkSnippet(hit.highlightedSnippet)"></p>
+                </div>
+              </article>
+            }
+
+            @if (inBookPassages.length === 0 && localFallbackResults.length > 0) {
+              @for (loc of localFallbackResults; track loc.cfi) {
+                <article class="study-card clickable" (click)="jumpToLocation.emit({cfi: loc.cfi})">
+                  <div class="card-main">
+                    @if (loc.sectionLabel) {
+                      <span class="card-loc" dir="auto">{{ loc.sectionLabel }}</span>
+                    }
+                    <p class="card-snippet" dir="auto">{{ loc.snippet }}</p>
+                  </div>
+                </article>
+              }
+            }
+
+            @if (!isSearchingBook && !isLocalSearching && inBookQuery.trim().length >= 2 && inBookPassages.length === 0 && localFallbackResults.length === 0) {
+              <div class="wb-empty">
+                <p>No matches in this book.</p>
+                <span>Try switching to Concept mode to find passages expressing the same idea in different words.</span>
+              </div>
+            }
+          </div>
+        }
+
+        @case ('connections') {
+          <div class="wb-section">
+            <div class="connections-box">
+              <label class="wb-label">Find related passages across your other books</label>
+              <textarea
+                dir="auto"
+                rows="3"
+                class="wb-textarea"
+                [(ngModel)]="connectionSeedText"
+                placeholder="Select a passage in the reader or describe a concept…">
+              </textarea>
+              <button
+                type="button"
+                class="wb-btn primary full"
+                [disabled]="isLoadingConnections || connectionSeedText.trim().length < 3"
+                (click)="fetchConnections()">
+                {{ isLoadingConnections ? 'Scanning library vectors…' : 'Discover Library Connections' }}
+              </button>
+            </div>
+
+            @for (rel of relatedPassages; track rel.id) {
+              <article class="study-card clickable" (click)="openExternalDeepLink(rel.deepLink)">
+                <img
+                  [src]="urlHelper.getThumbnailUrl(rel.bookId, rel.coverUpdatedOn)"
+                  alt=""
+                  class="mini-book-cover" />
+                <div class="card-main">
+                  <div class="card-top">
+                    <span class="card-book-title" dir="auto">{{ rel.bookTitle }}</span>
+                    @if (rel.pageNumber) {
+                      <span class="wb-badge">p. {{ rel.pageNumber }}</span>
+                    } @else {
+                      <span class="wb-badge">{{ rel.bookType }}</span>
+                    }
+                  </div>
+                  @if (rel.chapterTitle) {
+                    <span class="card-loc" dir="auto">{{ rel.chapterTitle }}</span>
+                  }
+                  <p class="card-snippet" dir="auto" [innerHTML]="sanitizeMarkSnippet(rel.highlightedSnippet)"></p>
+                </div>
+              </article>
+            }
+
+            @if (!isLoadingConnections && connectionSeedText.trim().length >= 3 && relatedPassages.length === 0) {
+              <div class="wb-empty">
+                <p>No cross-book connections found yet.</p>
+                <span>As more books finish vector indexing in the background, semantically related passages from across your library will appear here.</span>
+              </div>
+            }
+          </div>
+        }
+
+        @case ('ai') {
+          <div class="wb-section">
+            <div class="ai-controls">
+              <textarea
+                dir="auto"
+                rows="3"
+                class="wb-textarea"
+                [(ngModel)]="aiPassageInput"
+                placeholder="Select any passage in the book (Arabic or English) to explain, translate, summarize, or turn into flashcards…">
+              </textarea>
+
+              @if (capabilities && capabilities.availableChatModels.length > 1) {
+                <select class="wb-select" [(ngModel)]="selectedModel">
+                  @for (m of capabilities.availableChatModels; track m) {
+                    <option [value]="m">{{ m }}</option>
+                  }
+                </select>
+              }
+
+              <div class="ai-action-grid">
+                <button type="button" class="wb-pill" [class.active]="selectedAiAction === 'EXPLAIN'" [disabled]="isRunningAi || !aiPassageInput.trim()" (click)="runAiAction('EXPLAIN')">
+                  Explain
+                </button>
+                <button type="button" class="wb-pill" [class.active]="selectedAiAction === 'TRANSLATE'" [disabled]="isRunningAi || !aiPassageInput.trim()" (click)="runAiAction('TRANSLATE')">
+                  Translate (AR↔EN)
+                </button>
+                <button type="button" class="wb-pill" [class.active]="selectedAiAction === 'SUMMARIZE'" [disabled]="isRunningAi || !aiPassageInput.trim()" (click)="runAiAction('SUMMARIZE')">
+                  Key Points
+                </button>
+                <button type="button" class="wb-pill" [class.active]="selectedAiAction === 'FLASHCARDS'" [disabled]="isRunningAi || !aiPassageInput.trim()" (click)="runAiAction('FLASHCARDS')">
+                  Flashcards
+                </button>
+              </div>
+            </div>
+
+            @if (isRunningAi) {
+              <div class="wb-status">Consulting local Ollama model…</div>
+            }
+
+            @if (aiError) {
+              <div class="wb-hint-card">
+                <p>{{ aiError }}</p>
+              </div>
+            }
+
+            @if (aiResultMarkdown) {
+              <div class="ai-response-card">
+                <div class="ai-markdown" dir="auto" [innerHTML]="aiResultHtml"></div>
+                <div class="ai-response-footer">
+                  <button type="button" class="wb-btn primary" (click)="saveAiResultToNotes()">
+                    Save to Margin Notes
+                  </button>
+                </div>
+              </div>
+            } @else if (!isRunningAi && !aiError && capabilities && !capabilities.aiTutorAvailable) {
+              <div class="wb-hint-card">
+                <p><strong>Local AI Study Tutor (Optional)</strong></p>
+                <span>{{ capabilities.hintMessage }}</span>
+              </div>
+            }
+          </div>
+        }
+      }
+    </div>
+  </aside>
+}

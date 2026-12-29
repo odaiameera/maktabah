@@ -22,7 +22,8 @@ export interface TtsState {
 export class ReaderTtsService {
   private readonly zone = inject(NgZone);
   private readonly RATES = [0.8, 1.0, 1.25, 1.5, 1.75, 2.0];
-  private readonly ARABIC_SCRIPT = /[\u0600-\u06FF]/;
+  private readonly ARABIC_SCRIPT = /\p{Script=Arabic}/u;
+  private restartOnResume = false;
 
   private segments: string[] = [];
   private currentIdx = 0;
@@ -47,7 +48,7 @@ export class ReaderTtsService {
 
   speakText(rawText: string, onCompleteNextPage?: () => void): void {
     if (!this.state.supported) return;
-    const cleaned = (rawText || '').replace(/\s+/g, ' ').trim();
+    const cleaned = (rawText || '').replace(/[^\S\r\n]+/g, ' ').trim();
     if (!cleaned) return;
 
     this.stop();
@@ -64,8 +65,14 @@ export class ReaderTtsService {
     if (!this.state.supported || !this.state.active) return;
     const synth = window.speechSynthesis;
     if (this.state.paused) {
-      synth.resume();
-      this.patchState({paused: false});
+      if (this.restartOnResume) {
+        this.generationId++;
+        synth.cancel();
+        this.speakCurrentSegment(this.generationId);
+      } else {
+        synth.resume();
+        this.patchState({paused: false});
+      }
     } else {
       synth.pause();
       this.patchState({paused: true});
@@ -100,7 +107,9 @@ export class ReaderTtsService {
     const idx = this.RATES.indexOf(this.state.rate);
     const nextRate = this.RATES[(idx + 1) % this.RATES.length];
     this.patchState({rate: nextRate});
-    if (this.state.active && !this.state.paused) {
+    if (this.state.active && this.state.paused) {
+      this.restartOnResume = true;
+    } else if (this.state.active) {
       this.generationId++;
       window.speechSynthesis.cancel();
       this.speakCurrentSegment(this.generationId);
@@ -134,6 +143,9 @@ export class ReaderTtsService {
       return;
     }
 
+    // cancel() drops queued utterances but does not reset Web Speech's global pause flag.
+    this.restartOnResume = false;
+    if (window.speechSynthesis.paused) window.speechSynthesis.resume();
     const sentence = this.segments[this.currentIdx];
     const utterance = new SpeechSynthesisUtterance(sentence);
     const isArabic = this.ARABIC_SCRIPT.test(sentence);
@@ -196,7 +208,7 @@ export class ReaderTtsService {
   }
 
   private splitIntoSentences(text: string): string[] {
-    const rawParts = text.split(/(?<=[.!?؟۔؛\n])\s+/);
+    const rawParts = text.split(/[\r\n]+|(?<=[.!?؟۔؛])\s+/);
     const out: string[] = [];
     for (const part of rawParts) {
       const trimmed = part.trim();

@@ -217,8 +217,9 @@ public class StudyCompanionService {
                     if (!Objects.equals(ownerId, user.getId()) || !authorizedIds.contains(bId)) continue;
                     String cfi = h.hasNonNull("cfi") ? h.get("cfi").asText() : null;
                     Integer pageNum = h.hasNonNull("pageNumber") ? h.get("pageNumber").asInt() : null;
-                    String deepLink = (cfi != null && cfi.startsWith("pdf:page:"))
-                            ? "/pdf-reader/book/" + bId + "?page=" + cfi.substring("pdf:page:".length())
+                    Integer anchorPage = UnifiedSearchService.pdfPageFromAnchor(cfi);
+                    String deepLink = anchorPage != null
+                            ? "/pdf-reader/book/" + bId + "?page=" + anchorPage
                             : (cfi != null && !cfi.isBlank() ? "/ebook-reader/book/" + bId + "?cfi=" + cfi : "/book/" + bId);
 
                     notes.add(UnifiedSearchResponse.NoteSearchHit.builder()
@@ -410,8 +411,8 @@ public class StudyCompanionService {
     }
 
     private static String formatLocationLabel(String chapterTitle, String cfi) {
-        if (cfi != null && cfi.startsWith("pdf:page:")) {
-            String page = cfi.substring("pdf:page:".length());
+        Integer page = UnifiedSearchService.pdfPageFromAnchor(cfi);
+        if (page != null) {
             if (chapterTitle != null && !chapterTitle.isBlank() && !chapterTitle.equalsIgnoreCase("Page " + page)) {
                 return chapterTitle + " (p. " + page + ")";
             }

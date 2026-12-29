@@ -193,13 +193,13 @@
         [attr.data-paper-theme]="paperTheme"
         [attr.data-margin-trim]="marginTrim"
         [class.hide-native-toolbar]="!showNativeMarkupBar"
-        (mouseup)="onStageMouseUp()"
-        (touchend)="onStageMouseUp()">
+        (pointerdown)="startSelection($event)">
 
         <ngx-extended-pdf-viewer
           [src]="bookData"
           [authorization]="authorization"
           [textLayer]="true"
+          [handTool]="false"
           [showToolbar]="showNativeMarkupBar"
           [sidebarVisible]="sidebarVisible"
           [showHandToolButton]="true"
@@ -211,6 +211,7 @@
           [zoom]="zoom"
           [spread]="spread"
           [enablePrint]="canPrint"
+          (textLayerRendered)="paintHighlights()"
           (pagesLoaded)="onPdfPagesLoaded($event)"
           (pageChange)="onPageChange($event)"
           (zoomChange)="onZoomChange($event)"
@@ -233,6 +234,7 @@
         [themeBg]="activeThemeSpec.chromeBg"
         [themeFg]="activeThemeSpec.chromeFg"
         [isDark]="activeThemeSpec.isDark"
+        (highlightsUpdated)="paintHighlights()"
         (closed)="workbenchOpen = false"
         (tabChange)="workbenchTab = $event"
         (dockedChange)="workbenchDocked = $event"
@@ -244,6 +246,7 @@
     <!-- Unified Floating Selection Study Bar (same UX as EPUB!) -->
     <app-text-selection-popup
       [visible]="showSelectionPopup"
+      [commitOnColor]="true"
       [position]="popupPosition"
       [showBelow]="showPopupBelow"
       [selectedText]="selectedText"

@@ -21,6 +21,7 @@ import {UserService} from '../../settings/user-management/user.service';
 import {AuthService} from '../../../shared/service/auth.service';
 import {API_CONFIG} from '../../../core/config/api-config';
 import {PdfAnnotationService} from '../../../shared/service/pdf-annotation.service';
+import {PdfStudyHighlights, pdfSelection} from './pdf-text-anchor';
 import {AnnotationService} from '../../../shared/service/annotation.service';
 import {ReadingSessionService} from '../../../shared/service/reading-session.service';
 import {ReaderIconComponent} from '../ebook-reader/shared/icon.component';
@@ -168,6 +169,11 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   popupPosition = {x: 0, y: 0};
   showPopupBelow = false;
   selectedText = '';
+  private selection?: ReturnType<typeof pdfSelection>;
+  private readonly studyHighlights = new PdfStudyHighlights();
+  private selectionTimer?: ReturnType<typeof setTimeout>;
+  private selectionStart?: PointerEvent;
+  private longPress?: {x: number; y: number};
 
   // Study Workbench state
   workbenchOpen = false;
@@ -417,35 +423,88 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   }
 
   // --- Floating Text-Selection Study Bar ---
-  onStageMouseUp(): void {
-    setTimeout(() => this.evaluatePdfTextSelection(), 20);
+  startSelection(event: PointerEvent): void {
+    this.selectionStart = event.isPrimary ? event : undefined;
+    this.longPress = undefined;
+    clearTimeout(this.selectionTimer);
+  }
+
+  @HostListener('document:pointerup', ['$event'])
+  @HostListener('document:pointercancel', ['$event'])
+  finishSelection(event: PointerEvent): void {
+    const start = this.selectionStart;
+    if (!start || start.pointerId !== event.pointerId) return;
+    this.selectionStart = undefined;
+    if (event.type === 'pointerup' && event.pointerType === 'touch' && event.timeStamp - start.timeStamp >= 500
+      && Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) < 10
+      && start.target instanceof Element && start.target.closest('.textLayer')) {
+      this.longPress = {x: event.clientX, y: event.clientY};
+    }
+    this.scheduleSelection();
+  }
+
+  @HostListener('document:selectionchange')
+  scheduleSelection(): void {
+    if (this.selectionStart || (this.showSelectionPopup && window.getSelection()?.isCollapsed)) return;
+    clearTimeout(this.selectionTimer);
+    this.selectionTimer = setTimeout(() => this.evaluatePdfTextSelection(), 80);
+  }
+
+  paintHighlights(preview?: TextSelectionAction): void {
+    const stage = this.pdfStageEl?.nativeElement;
+    if (!stage) return;
+    this.studyHighlights.paint(stage, this.workbenchComp?.highlights ?? [], preview && this.selection ? {
+      range: this.selection.range, style: preview.style ?? 'highlight', color: preview.color ?? '#FACC15'
+    } : undefined);
+  }
+
+  private selectWordAt(selection: Selection, x: number, y: number): void {
+    const caret = document.caretPositionFromPoint?.(x, y);
+    const fallback = caret ? null : document.caretRangeFromPoint?.(x, y);
+    const node = caret?.offsetNode ?? fallback?.startContainer;
+    const offset = caret?.offset ?? fallback?.startOffset;
+    if (!(node instanceof Text) || offset === undefined || !node.parentElement?.closest('.textLayer')
+      || !this.pdfStageEl?.nativeElement.contains(node)) return;
+    const segments = new Intl.Segmenter(undefined, {granularity: 'word'}).segment(node.data);
+    // Hit testing returns the boundary after a glyph on its trailing half.
+    const atCaret = segments.containing(offset);
+    const word = atCaret?.isWordLike ? atCaret : segments.containing(offset - 1);
+    if (!word?.isWordLike) return;
+    const range = document.createRange();
+    range.setStart(node, word.index);
+    range.setEnd(node, word.index + word.segment.length);
+    selection.removeAllRanges();
+    selection.addRange(range);
   }
 
   private evaluatePdfTextSelection(): void {
     const sel = window.getSelection();
-    if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
-      return;
-    }
+    const point = this.longPress;
+    this.longPress = undefined;
+    if (!sel) return;
+    // Leave native handles alone. Some touch browsers only place a caret on long press.
+    if (point && sel.isCollapsed) this.selectWordAt(sel, point.x, point.y);
+    if (sel.isCollapsed || !sel.rangeCount) return;
     const text = sel.toString().replace(/\s+/g, ' ').trim();
-    if (text.length < 2) {
+    if (!text) {
       return;
     }
 
     const range = sel.getRangeAt(0);
     const stage = this.pdfStageEl?.nativeElement;
-    if (stage && !stage.contains(range.commonAncestorContainer)) {
-      return;
-    }
+    if (!stage) return;
+    this.selection = pdfSelection(stage, range);
+    if (!this.selection) return;
 
     const rect = range.getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) return;
 
-    const showBelow = rect.top < 110;
+    const showBelow = rect.top < 165;
     this.selectedText = text;
     this.showPopupBelow = showBelow;
     this.popupPosition = {
-      x: Math.max(140, Math.min(window.innerWidth - 140, rect.left + rect.width / 2)),
-      y: showBelow ? rect.bottom + 12 : rect.top - 10
+      x: Math.max(158, Math.min(window.innerWidth - 158, rect.left + rect.width / 2)),
+      y: showBelow ? rect.bottom + 12 : rect.top - 58
     };
     this.showSelectionPopup = true;
   }
@@ -461,28 +520,30 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
         break;
 
       case 'preview':
-        // Live color selection preview in popup
+        this.paintHighlights(action);
         break;
 
       case 'annotate':
-        if (text) {
-          const anchor = `pdf:page:${this.page}#${Date.now()}`;
+        if (text && this.selection) {
+          const {page, start, end} = this.selection;
+          const anchor = `pdf:page:${page}#r${start}-${end}-${Date.now()}`;
           this.structuredAnnotationService.createAnnotation({
             bookId: this.bookId,
             cfi: anchor,
             text: text.slice(0, 4800),
             color: action.color || '#FACC15',
             style: action.style || 'highlight',
-            chapterTitle: `Page ${this.page}`
+            chapterTitle: `Page ${page}`
           }).pipe(takeUntil(this.destroy$)).subscribe({
             next: () => {
               this.workbenchComp?.reloadNotesAndHighlights();
               this.messageService.add({
                 severity: 'success',
                 summary: 'Highlight saved',
-                detail: `Saved highlight from Page ${this.page}`
+                detail: `Saved highlight from Page ${page}`
               });
-            }
+            },
+            error: () => this.messageService.add({severity: 'error', summary: 'Could not save highlight'})
           });
         }
         this.dismissSelection();
@@ -530,6 +591,9 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
 
   private dismissSelection(): void {
     this.showSelectionPopup = false;
+    this.selectedText = '';
+    this.selection = null;
+    this.paintHighlights();
     window.getSelection()?.removeAllRanges();
   }
 
@@ -645,6 +709,8 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.selectionTimer);
+    this.studyHighlights.clear();
     this.ttsService.stop();
     if (this.readingSessionService.isSessionActive()) {
       const percentage = this.totalPages > 0 ? Math.round((this.page / this.totalPages) * 1000) / 10 : 0;

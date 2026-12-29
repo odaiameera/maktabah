@@ -285,6 +285,18 @@
     transition: filter 0.22s ease, transform 0.2s ease;
   }
 
+  // Paint study marks without changing the PDF.js DOM or intercepting the next selection.
+  ::ng-deep .textLayer {
+    @each $name, $ink in (facc15: #facc15, '4ade80': #4ade80, '38bdf8': #38bdf8, f472b6: #f472b6, fb923c: #fb923c) {
+      ::highlight(maktabah-highlight-#{$name}) { background-color: rgba($ink, .5); }
+    }
+    @each $name, $ink in (b8860b: #b8860b, '228b22': #228b22, '1e90ff': #1e90ff, dc143c: #dc143c, ff8c00: #ff8c00) {
+      ::highlight(maktabah-underline-#{$name}) { text-decoration: underline $ink 2px; }
+      ::highlight(maktabah-strikethrough-#{$name}) { text-decoration: line-through $ink 2px; }
+      ::highlight(maktabah-squiggly-#{$name}) { text-decoration: wavy underline $ink 1px; }
+    }
+  }
+
   /* --- True PDF Paper & Night Reading Themes --- */
   &[data-paper-theme='parchment'] ::ng-deep .pdfViewer .page canvas {
     filter: sepia(0.18) brightness(0.985) contrast(0.98);

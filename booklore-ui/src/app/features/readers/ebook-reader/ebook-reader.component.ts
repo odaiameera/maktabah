@@ -197,14 +197,7 @@ export class EbookReaderComponent implements OnInit, OnDestroy {
 
     this.headerService.openWorkbenchTab$
       .pipe(takeUntil(this.destroy$))
-      .subscribe(tab => {
-        if (this.workbenchOpen && this.workbenchTab === tab) {
-          this.workbenchOpen = false;
-        } else {
-          this.workbenchTab = tab;
-          this.workbenchOpen = true;
-        }
-      });
+      .subscribe(tab => this.toggleWorkbench(tab));
 
     this.headerService.toggleReadAloud$
       .pipe(takeUntil(this.destroy$))
@@ -361,6 +354,11 @@ export class EbookReaderComponent implements OnInit, OnDestroy {
       .subscribe(() => this.applyStyles());
   }
 
+  private toggleWorkbench(tab: StudyWorkbenchTab): void {
+    this.workbenchOpen = !this.workbenchOpen || this.workbenchTab !== tab;
+    this.workbenchTab = tab;
+  }
+
   private subscribeToViewEvents(): void {
     this.viewManager.events$
       .pipe(takeUntil(this.destroy$))
@@ -409,12 +407,10 @@ export class EbookReaderComponent implements OnInit, OnDestroy {
             this.sidebarService.toggle('chapters');
             break;
           case 'toggle-search':
-            this.workbenchTab = 'search';
-            this.workbenchOpen = !this.workbenchOpen;
+            this.toggleWorkbench('search');
             break;
           case 'toggle-notes':
-            this.workbenchTab = 'notes';
-            this.workbenchOpen = !this.workbenchOpen;
+            this.toggleWorkbench('notes');
             break;
           case 'escape-pressed':
             if (this.showShortcutsHelp) {

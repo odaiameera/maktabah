@@ -84,6 +84,27 @@ class StudyCompanionServiceTest {
     }
 
     @Test
+    void pdfHighlightLinksKeepThePageButNotTheAnnotationId() {
+        String link = org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                org.booklore.service.search.UnifiedSearchService.class, "buildNoteDeepLink",
+                42L, "ANNOTATION", "PDF", "pdf:page:118#1700000000", null, "book");
+        assertThat(link).isEqualTo("/pdf-reader/book/42?page=118&highlight=book");
+    }
+
+    @Test
+    void unavailableConfiguredChatModelDoesNotEnableTutor() {
+        AppProperties props = new AppProperties();
+        props.getSearch().setOllamaChatModel("missing");
+        OllamaStudyChatClient client = new OllamaStudyChatClient(props, objectMapper) {
+            @Override
+            public List<String> discoverChatModels() {
+                return List.of();
+            }
+        };
+        assertThat(client.resolveActiveChatModel(null)).isNull();
+    }
+
+    @Test
     void filtersEmbeddingModelsOutOfChatModelDiscovery() {
         assertThat(OllamaStudyChatClient.isEmbeddingModel("nomic-embed-text-v2-moe:latest")).isTrue();
         assertThat(OllamaStudyChatClient.isEmbeddingModel("nomic-embed-text:latest")).isTrue();
@@ -113,7 +134,7 @@ class StudyCompanionServiceTest {
         when(bookNoteV2Repository.findByBookIdAndUserIdOrderByCreatedAtDesc(42L, 7L)).thenReturn(List.of(
                 BookNoteV2Entity.builder()
                         .id(1L)
-                        .cfi("pdf:page:118")
+                        .cfi("pdf:page:118#ai-1700000000")
                         .selectedText("إن التاريخ في باطنه نظر وتحقيق")
                         .noteContent("تأسيس علم العمران البشري ونقد الروايات.")
                         .chapterTitle("Page 118")
@@ -135,6 +156,7 @@ class StudyCompanionServiceTest {
                 .contains("title: \"المقدمة\"")
                 .contains("authors: \"ابن خلدون\"")
                 .contains("### Page 118")
+                .doesNotContain("#ai-1700000000")
                 .contains("> إن التاريخ في باطنه نظر وتحقيق")
                 .contains("تأسيس علم العمران البشري ونقد الروايات.")
                 .contains("**الفصل الثالث:** \"العصبية والملك\"");

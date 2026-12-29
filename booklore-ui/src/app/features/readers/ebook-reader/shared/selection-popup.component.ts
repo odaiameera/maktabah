@@ -36,6 +36,7 @@ export class TextSelectionPopupComponent {
   @Input() position = {x: 0, y: 0};
   @Input() showBelow = false;
   @Input() overlappingAnnotationId: number | null = null;
+  @Input() commitOnColor = false;
   @Input() selectedText = '';
   @Output() action = new EventEmitter<TextSelectionAction>();
 
@@ -86,7 +87,11 @@ export class TextSelectionPopupComponent {
 
   selectColor(color: string): void {
     this.selectedColor = color;
-    this.emitPreview();
+    if (this.commitOnColor) {
+      this.commitAnnotation();
+    } else {
+      this.emitPreview();
+    }
   }
 
   selectStyle(style: AnnotationStyle): void {
@@ -146,16 +151,18 @@ export class TextSelectionPopupComponent {
     this.hasPreview = false;
   }
 
+  private commitAnnotation(): void {
+    this.action.emit({type: 'annotate', color: this.selectedColor, style: this.selectedStyle});
+    this.showAnnotationOptions = false;
+    this.hasPreview = false;
+  }
+
   onDismiss(event: MouseEvent): void {
     event.stopPropagation();
     event.preventDefault();
 
     if (this.hasPreview) {
-      this.action.emit({
-        type: 'annotate',
-        color: this.selectedColor,
-        style: this.selectedStyle
-      });
+      this.commitAnnotation();
     } else {
       this.action.emit({type: 'dismiss'});
     }

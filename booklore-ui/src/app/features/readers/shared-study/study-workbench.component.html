@@ -271,6 +271,7 @@
                 rows="3"
                 class="wb-textarea"
                 [(ngModel)]="connectionSeedText"
+                (ngModelChange)="clearConnections()"
                 placeholder="Select a passage in the reader or describe a concept…">
               </textarea>
               <button

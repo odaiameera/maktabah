@@ -488,20 +488,23 @@ public class UnifiedSearchService {
         }
     }
 
+    /** Study annotations append a unique fragment; only the page belongs in reader URLs. */
+    public static Integer pdfPageFromAnchor(String cfi) {
+        if (cfi == null || !cfi.startsWith("pdf:page:")) return null;
+        int fragment = cfi.indexOf('#');
+        try {
+            int page = Integer.parseInt(cfi.substring("pdf:page:".length(), fragment < 0 ? cfi.length() : fragment).trim());
+            return page > 0 ? page : null;
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
     private static String buildNoteDeepLink(
             Long bookId, String sourceType, String primaryBookType, String cfi, Integer pageNumber, String query) {
-        if (cfi != null && cfi.startsWith("pdf:page:")) {
-            try {
-                int parsedPage = Integer.parseInt(cfi.substring("pdf:page:".length()).trim());
-                List<String> params = new ArrayList<>();
-                if (parsedPage > 0) params.add("page=" + parsedPage);
-                if (query != null && !query.isBlank()) params.add("highlight=" + urlEncode(query));
-                return "/pdf-reader/book/" + bookId + (params.isEmpty() ? "" : "?" + String.join("&", params));
-            } catch (NumberFormatException ignored) {
-                // Fall through to standard resolution
-            }
-        }
-        if ("PDF_ANNOT".equalsIgnoreCase(sourceType)
+        Integer anchorPage = pdfPageFromAnchor(cfi);
+        if (anchorPage != null) pageNumber = anchorPage;
+        if (anchorPage != null || "PDF_ANNOT".equalsIgnoreCase(sourceType)
                 || ("PDF".equalsIgnoreCase(primaryBookType) && (cfi == null || cfi.isBlank()))) {
             List<String> params = new ArrayList<>();
             if (pageNumber != null && pageNumber > 0) params.add("page=" + pageNumber);

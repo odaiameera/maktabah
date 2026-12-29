@@ -85,7 +85,9 @@ public class OllamaStudyChatClient {
             return preferredModel.trim();
         }
         if (configured != null && !configured.isBlank()) {
-            return configured.trim();
+            String name = configured.trim();
+            if (installed.contains(name)) return name;
+            return installed.contains(name + ":latest") ? name + ":latest" : null;
         }
         return installed.isEmpty() ? null : installed.getFirst();
     }

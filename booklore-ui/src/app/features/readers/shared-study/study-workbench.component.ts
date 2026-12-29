@@ -3,9 +3,8 @@ import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {DomSanitizer, SafeHtml} from '@angular/platform-browser';
 import {Router} from '@angular/router';
-import {Subject} from 'rxjs';
-import {catchError, debounceTime, distinctUntilChanged, takeUntil} from 'rxjs/operators';
-import {of} from 'rxjs';
+import {Subject, of} from 'rxjs';
+import {catchError, debounceTime, takeUntil} from 'rxjs/operators';
 import DOMPurify from 'dompurify';
 import showdown from 'showdown';
 import {MessageService} from 'primeng/api';
@@ -69,6 +68,7 @@ export class StudyWorkbenchComponent implements OnInit, OnChanges, OnDestroy {
   @Output() dockedChange = new EventEmitter<boolean>();
   @Output() jumpToLocation = new EventEmitter<WorkbenchJumpTarget>();
   @Output() localSearchRequested = new EventEmitter<string>();
+  @Output() highlightsUpdated = new EventEmitter<void>();
   @Output() annotationsChanged = new EventEmitter<void>();
 
   private readonly studyApi = inject(StudyCompanionApiService);
@@ -81,6 +81,10 @@ export class StudyWorkbenchComponent implements OnInit, OnChanges, OnDestroy {
   protected readonly urlHelper = inject(UrlHelperService);
 
   private readonly destroy$ = new Subject<void>();
+  private readonly cancelSearch$ = new Subject<void>();
+  private readonly cancelConnections$ = new Subject<void>();
+  private readonly cancelReload$ = new Subject<void>();
+  private readonly bookChanged$ = new Subject<void>();
   private readonly searchTrigger$ = new Subject<void>();
   private readonly markdownConverter = new showdown.Converter({
     tables: true,
@@ -124,6 +128,8 @@ export class StudyWorkbenchComponent implements OnInit, OnChanges, OnDestroy {
   selectedAiAction: StudyActionType = 'EXPLAIN';
   selectedModel = '';
   isRunningAi = false;
+  private aiSource?: {bookId: number; cfi: string; label: string; text: string; action: StudyActionType};
+  private readonly cancelAi$ = new Subject<void>();
   aiResultMarkdown = '';
   aiResultHtml: SafeHtml = '';
   aiError = '';
@@ -131,7 +137,6 @@ export class StudyWorkbenchComponent implements OnInit, OnChanges, OnDestroy {
   ngOnInit(): void {
     const savedDock = localStorage.getItem(StudyWorkbenchComponent.DOCK_PREF_KEY);
     this.isDocked = savedDock !== 'false' && window.innerWidth >= 1024;
-    setTimeout(() => this.dockedChange.emit(this.isOpen && this.isDocked), 0);
 
     this.loadCapabilities();
     if (this.bookId) {
@@ -145,27 +150,34 @@ export class StudyWorkbenchComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['bookId'] && !changes['bookId'].firstChange && this.bookId) {
+    if (['bookId', 'bookFileId'].some(key => changes[key] && !changes[key].firstChange)) {
+      this.bookChanged$.next();
+      this.cancelAi$.next();
+      this.aiSource = undefined;
+      this.aiPassageInput = this.aiResultMarkdown = this.aiError = '';
+      this.aiResultHtml = '';
+      this.isRunningAi = this.isExporting = false;
+      this.resetComposer();
+      this.notes = [];
+      this.highlights = [];
+      this.notesFilterQuery = this.inBookQuery = this.connectionSeedText = '';
+      this.selectedColorFilter = null;
+      this.clearSearch();
+      this.clearConnections();
       this.reloadNotesAndHighlights();
     }
     if (changes['isOpen']) {
-      this.dockedChange.emit(this.isOpen && this.isDocked);
+      // The parent has already checked its workspace class during this change detection pass.
+      queueMicrotask(() => this.dockedChange.emit(this.isOpen && this.isDocked));
     }
-    if (changes['contextPassage'] && this.contextPassage) {
+    if (changes['contextPassage']) {
       const trimmed = this.contextPassage.trim();
-      if (trimmed) {
-        this.quickNoteQuote = trimmed;
-        this.connectionSeedText = trimmed;
-        this.aiPassageInput = trimmed;
-        if (this.isOpen && this.activeTab === 'connections') {
-          this.fetchConnections();
-        }
-      }
+      if (this.editingNoteId === null) this.quickNoteQuote = trimmed;
+      this.connectionSeedText = this.aiPassageInput = trimmed;
+      this.clearConnections();
     }
-    if (changes['activeTab'] && this.isOpen) {
-      if (this.activeTab === 'connections' && this.connectionSeedText && this.relatedPassages.length === 0) {
-        this.fetchConnections();
-      }
+    if (changes['contextPassage'] || changes['activeTab'] || changes['isOpen']) {
+      this.loadConnectionsIfNeeded();
     }
     if (changes['autoRunAiAction'] && this.autoRunAiAction && this.aiPassageInput) {
       this.runAiAction(this.autoRunAiAction);
@@ -191,20 +203,29 @@ export class StudyWorkbenchComponent implements OnInit, OnChanges, OnDestroy {
   selectTab(tab: StudyWorkbenchTab): void {
     this.activeTab = tab;
     this.tabChange.emit(tab);
-    if (tab === 'connections' && this.connectionSeedText && this.relatedPassages.length === 0) {
+    this.loadConnectionsIfNeeded();
+  }
+
+  private loadConnectionsIfNeeded(): void {
+    if (this.isOpen && this.activeTab === 'connections' && !this.isLoadingConnections
+      && !this.relatedPassages.length && !this.relatedNotes.length) {
       this.fetchConnections();
     }
   }
 
   reloadNotesAndHighlights(): void {
+    this.cancelReload$.next();
     if (!this.bookId) return;
     this.noteV2Service.getNotesForBook(this.bookId)
-      .pipe(catchError(() => of([])), takeUntil(this.destroy$))
+      .pipe(catchError(() => of([])), takeUntil(this.cancelReload$), takeUntil(this.destroy$))
       .subscribe(list => this.notes = list || []);
 
     this.annotationService.getAnnotationsForBook(this.bookId)
-      .pipe(catchError(() => of([])), takeUntil(this.destroy$))
-      .subscribe(list => this.highlights = list || []);
+      .pipe(catchError(() => of([])), takeUntil(this.cancelReload$), takeUntil(this.destroy$))
+      .subscribe(list => {
+        this.highlights = list || [];
+        this.highlightsUpdated.emit();
+      });
   }
 
   saveQuickMarginNote(): void {
@@ -216,7 +237,7 @@ export class StudyWorkbenchComponent implements OnInit, OnChanges, OnDestroy {
         noteContent: content,
         color: this.quickNoteColor,
         chapterTitle: this.currentLocationLabel || undefined
-      }).pipe(takeUntil(this.destroy$)).subscribe({
+      }).pipe(takeUntil(this.bookChanged$), takeUntil(this.destroy$)).subscribe({
         next: () => {
           this.resetComposer();
           this.reloadNotesAndHighlights();
@@ -235,7 +256,7 @@ export class StudyWorkbenchComponent implements OnInit, OnChanges, OnDestroy {
       noteContent: content,
       color: this.quickNoteColor,
       chapterTitle: this.currentLocationLabel || undefined
-    }).pipe(takeUntil(this.destroy$)).subscribe({
+    }).pipe(takeUntil(this.bookChanged$), takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.resetComposer();
         this.reloadNotesAndHighlights();
@@ -266,15 +287,16 @@ export class StudyWorkbenchComponent implements OnInit, OnChanges, OnDestroy {
 
   deleteMarginNote(noteId: number, event: Event): void {
     event.stopPropagation();
-    this.noteV2Service.deleteNote(noteId).pipe(takeUntil(this.destroy$)).subscribe(() => {
+    this.noteV2Service.deleteNote(noteId).pipe(takeUntil(this.bookChanged$), takeUntil(this.destroy$)).subscribe(() => {
       this.notes = this.notes.filter(n => n.id !== noteId);
     });
   }
 
   deleteHighlight(annotationId: number, event: Event): void {
     event.stopPropagation();
-    this.annotationService.deleteAnnotation(annotationId).pipe(takeUntil(this.destroy$)).subscribe(() => {
+    this.annotationService.deleteAnnotation(annotationId).pipe(takeUntil(this.bookChanged$), takeUntil(this.destroy$)).subscribe(() => {
       this.highlights = this.highlights.filter(h => h.id !== annotationId);
+      this.highlightsUpdated.emit();
       this.annotationsChanged.emit();
     });
   }
@@ -322,7 +344,7 @@ export class StudyWorkbenchComponent implements OnInit, OnChanges, OnDestroy {
   exportMarkdownStudyGuide(): void {
     if (!this.bookId || this.isExporting) return;
     this.isExporting = true;
-    this.studyApi.exportMarkdown(this.bookId).pipe(takeUntil(this.destroy$)).subscribe({
+    this.studyApi.exportMarkdown(this.bookId).pipe(takeUntil(this.bookChanged$), takeUntil(this.destroy$)).subscribe({
       next: (blob) => {
         this.isExporting = false;
         const safeName = (this.bookTitle || `book-${this.bookId}`)
@@ -344,7 +366,17 @@ export class StudyWorkbenchComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   // --- In-Book Search ---
+  private clearSearch(): void {
+    this.cancelSearch$.next();
+    this.isSearchingBook = false;
+    this.inBookLatencyMs = 0;
+    this.inBookPassages = [];
+    this.inBookNotes = [];
+  }
+
   onInBookSearchChange(): void {
+    // Invalidate immediately, not at the end of the debounce window.
+    this.clearSearch();
     this.searchTrigger$.next();
   }
 
@@ -358,15 +390,11 @@ export class StudyWorkbenchComponent implements OnInit, OnChanges, OnDestroy {
 
   executeInBookSearch(): void {
     const q = this.inBookQuery.trim();
-    if (q.length < 2) {
-      this.inBookPassages = [];
-      this.inBookNotes = [];
-      return;
-    }
-
+    this.clearSearch();
+    if (q.length < 2) return;
     this.isSearchingBook = true;
     this.searchApi.searchInsideBook(this.bookId, q, this.bookFileId, this.inBookMode, 30)
-      .pipe(catchError(() => of(null)), takeUntil(this.destroy$))
+      .pipe(catchError(() => of(null)), takeUntil(this.cancelSearch$), takeUntil(this.destroy$))
       .subscribe(resp => {
         this.isSearchingBook = false;
         if (resp && resp.meilisearchAvailable && ((resp.passages?.length || 0) > 0 || (resp.notes?.length || 0) > 0)) {
@@ -392,7 +420,15 @@ export class StudyWorkbenchComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   // --- Cross-Library Connections ---
+  clearConnections(): void {
+    this.cancelConnections$.next();
+    this.isLoadingConnections = false;
+    this.relatedPassages = [];
+    this.relatedNotes = [];
+  }
+
   fetchConnections(): void {
+    this.clearConnections();
     const seed = this.connectionSeedText.trim();
     if (seed.length < 3) return;
     this.isLoadingConnections = true;
@@ -400,7 +436,7 @@ export class StudyWorkbenchComponent implements OnInit, OnChanges, OnDestroy {
       currentBookId: this.bookId,
       text: seed,
       limit: 6
-    }).pipe(catchError(() => of(null)), takeUntil(this.destroy$)).subscribe(resp => {
+    }).pipe(catchError(() => of(null)), takeUntil(this.cancelConnections$), takeUntil(this.destroy$)).subscribe(resp => {
       this.isLoadingConnections = false;
       this.relatedPassages = resp?.passages || [];
       this.relatedNotes = resp?.notes || [];
@@ -427,6 +463,8 @@ export class StudyWorkbenchComponent implements OnInit, OnChanges, OnDestroy {
     const text = this.aiPassageInput.trim();
     if (!text) return;
 
+    this.cancelAi$.next();
+    this.aiSource = {bookId: this.bookId, cfi: this.currentLocationCfi, label: this.currentLocationLabel, text, action};
     this.isRunningAi = true;
     this.aiError = '';
     this.aiResultMarkdown = '';
@@ -438,7 +476,7 @@ export class StudyWorkbenchComponent implements OnInit, OnChanges, OnDestroy {
       selectedText: text,
       chapterTitle: this.currentLocationLabel || undefined,
       preferredModel: this.selectedModel || undefined
-    }).pipe(takeUntil(this.destroy$)).subscribe({
+    }).pipe(takeUntil(this.cancelAi$), takeUntil(this.destroy$)).subscribe({
       next: (resp) => {
         this.isRunningAi = false;
         this.aiResultMarkdown = resp.markdownContent;
@@ -456,19 +494,17 @@ export class StudyWorkbenchComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   saveAiResultToNotes(): void {
-    if (!this.aiResultMarkdown || !this.bookId) return;
-    const anchorCfi = this.currentLocationCfi
-      || (this.readerFormat === 'PDF' ? 'pdf:page:1' : 'epub:ai');
-    const actionHeader = `[${this.selectedAiAction}] `;
-
+    const source = this.aiSource;
+    if (!this.aiResultMarkdown || !source || source.bookId !== this.bookId) return;
+    const anchorCfi = source.cfi || (this.readerFormat === 'PDF' ? 'pdf:page:1' : 'epub:ai');
     this.noteV2Service.createNote({
-      bookId: this.bookId,
+      bookId: source.bookId,
       cfi: `${anchorCfi}#ai-${Date.now()}`,
-      selectedText: this.aiPassageInput.slice(0, 1200) || undefined,
-      noteContent: actionHeader + this.aiResultMarkdown,
+      selectedText: source.text.slice(0, 1200),
+      noteContent: `[${source.action}] ` + this.aiResultMarkdown,
       color: '#38BDF8',
-      chapterTitle: this.currentLocationLabel || undefined
-    }).pipe(takeUntil(this.destroy$)).subscribe(() => {
+      chapterTitle: source.label || undefined
+    }).pipe(takeUntil(this.bookChanged$), takeUntil(this.destroy$)).subscribe(() => {
       this.reloadNotesAndHighlights();
       this.selectTab('notes');
     });

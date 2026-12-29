@@ -1,78 +1,255 @@
-@if (isLoading) {
-  <div class="loading-container">
-    <p-progressSpinner></p-progressSpinner>
-  </div>
-}
+<div
+  class="maktabah-pdf-shell"
+  [class.dark-chrome]="activeThemeSpec.isDark"
+  [style.--pdf-desk-bg]="activeThemeSpec.deskBg"
+  [style.--pdf-chrome-bg]="activeThemeSpec.chromeBg"
+  [style.--pdf-chrome-fg]="activeThemeSpec.chromeFg">
 
-@if (!isLoading) {
-  <ngx-extended-pdf-viewer
-    [src]="bookData"
-    [authorization]="authorization"
-    [textLayer]="true"
-    [showHandToolButton]="true"
-    [height]="'auto'"
-    [theme]="isDarkTheme ? 'dark' : 'light'"
-    [page]="page"
-    [rotation]="rotation"
-    [zoom]="zoom"
-    [spread]="spread"
-    [enablePrint]="canPrint"
-    [customToolbar]="additionalButtons"
-    (pagesLoaded)="onPdfPagesLoaded($event)"
-    (pageChange)="onPageChange($event)"
-    (zoomChange)="onZoomChange($event)"
-    (spreadChange)="onSpreadChange($event)"
-    (annotationEditorEvent)="onAnnotationEditorEvent()">
-  </ngx-extended-pdf-viewer>
-
-  <ng-template #additionalButtons>
-    <div id="toolbarViewer">
-      <div id="toolbarViewerLeft">
-        <pdf-toggle-sidebar></pdf-toggle-sidebar>
-        <pdf-find-button></pdf-find-button>
-        <pdf-paging-area></pdf-paging-area>
-      </div>
-      <pdf-zoom-toolbar></pdf-zoom-toolbar>
-      <div id="toolbarViewerRight" [class.pdf-dark]="isDarkTheme">
-        <pdf-hand-tool></pdf-hand-tool>
-        <pdf-select-tool></pdf-select-tool>
-        <pdf-rotate-page></pdf-rotate-page>
-        @if (canPrint) {
-          <pdf-print></pdf-print>
-        }
-        <pdf-no-spread [scrollMode]="scrollMode"></pdf-no-spread>
-        <pdf-even-spread [scrollMode]="scrollMode"></pdf-even-spread>
-        <pdf-odd-spread [scrollMode]="scrollMode"></pdf-odd-spread>
-        <pdf-infinite-scroll [scrollMode]="scrollMode" [pageViewMode]="pageViewMode"></pdf-infinite-scroll>
-        <pdf-horizontal-scroll [scrollMode]="scrollMode" [pageViewMode]="pageViewMode"></pdf-horizontal-scroll>
-        <pdf-vertical-scroll-mode [scrollMode]="scrollMode" [pageViewMode]="pageViewMode"></pdf-vertical-scroll-mode>
-        <pdf-wrapped-scroll-mode [scrollMode]="scrollMode" [pageViewMode]="pageViewMode"></pdf-wrapped-scroll-mode>
-        <pdf-single-page-mode [scrollMode]="scrollMode" [pageViewMode]="pageViewMode"></pdf-single-page-mode>
-        <pdf-book-mode [scrollMode]="scrollMode" [pageViewMode]="pageViewMode"></pdf-book-mode>
-        <div class="verticalToolbarSeparator hiddenSmallView"></div>
-        <pdf-toggle-secondary-toolbar></pdf-toggle-secondary-toolbar>
-        <div class="verticalToolbarSeparator"></div>
-        <pdf-highlight-editor></pdf-highlight-editor>
-        <pdf-text-editor></pdf-text-editor>
-        <pdf-draw-editor></pdf-draw-editor>
-        <div class="verticalToolbarSeparator"></div>
-        <button class="toolbar-btn" [title]="isDarkTheme ? ('readerPdf.toolbar.switchToLightMode' | transloco) : ('readerPdf.toolbar.switchToDarkMode' | transloco)" (click)="isDarkTheme = !isDarkTheme">
-          @if (isDarkTheme) {
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
-            </svg>
-          } @else {
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
-            </svg>
-          }
-        </button>
-        <button id="closePdfReaderButton" class="close-reader-btn" [title]="'readerPdf.toolbar.closePdfReader' | transloco" (click)="closeReader()">
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
-          </svg>
-        </button>
-      </div>
+  @if (isLoading) {
+    <div class="loading-container">
+      <p-progressSpinner></p-progressSpinner>
     </div>
-  </ng-template>
-}
+  }
+
+  @if (!isLoading) {
+    <!-- Unified Maktabah Editorial Header -->
+    <header class="maktabah-pdf-header">
+      <div class="header-left">
+        <button
+          type="button"
+          class="pdf-icon-btn"
+          [class.active]="sidebarVisible"
+          (click)="sidebarVisible = !sidebarVisible"
+          title="Table of Contents & Thumbnails">
+          <app-reader-icon name="menu" [size]="19"></app-reader-icon>
+        </button>
+
+        <button
+          type="button"
+          class="pdf-icon-btn"
+          [class.active]="workbenchOpen && workbenchTab === 'search'"
+          (click)="toggleWorkbench('search')"
+          title="Search inside book (Ctrl+F)">
+          <app-reader-icon name="search" [size]="18"></app-reader-icon>
+        </button>
+
+        <div class="page-stepper">
+          <button type="button" class="pdf-icon-btn small" (click)="prevPage()" [disabled]="page <= 1" title="Previous page">
+            <app-reader-icon name="chevron-left" [size]="16"></app-reader-icon>
+          </button>
+          <input
+            type="number"
+            class="page-num-input"
+            [min]="1"
+            [max]="totalPages || 1"
+            [(ngModel)]="pageInput"
+            (keydown.enter)="goToPageInput()"
+            (blur)="goToPageInput()"
+            aria-label="Page number" />
+          <span class="page-total">/ {{ totalPages || '–' }}</span>
+          <button type="button" class="pdf-icon-btn small" (click)="nextPage()" [disabled]="totalPages > 0 && page >= totalPages" title="Next page">
+            <app-reader-icon name="chevron-right" [size]="16"></app-reader-icon>
+          </button>
+        </div>
+      </div>
+
+      <div class="header-center">
+        <span class="book-title-editorial" dir="auto">{{ bookTitle }}</span>
+      </div>
+
+      <div class="header-right">
+        <!-- Zoom & Margin Trim pill -->
+        <div class="zoom-group desktop-only">
+          <button type="button" class="pdf-icon-btn small" (click)="stepZoom(-15)" title="Zoom out">
+            <app-reader-icon name="minus" [size]="15"></app-reader-icon>
+          </button>
+          <button
+            type="button"
+            class="zoom-preset-btn"
+            (click)="setZoomPreset(zoom === 'page-width' ? 'page-fit' : 'page-width')"
+            title="Toggle Fit Width / Fit Page">
+            {{ zoom === 'page-width' ? 'Width' : (zoom === 'page-fit' ? 'Fit' : zoom + '%') }}
+          </button>
+          <button type="button" class="pdf-icon-btn small" (click)="stepZoom(15)" title="Zoom in">
+            <app-reader-icon name="plus" [size]="15"></app-reader-icon>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="pdf-icon-btn desktop-only"
+          [class.active]="marginTrim !== 'off'"
+          (click)="cycleMarginTrim()"
+          [title]="'Trim outer PDF margins (' + marginTrim + ')'">
+          <app-reader-icon name="crop" [size]="18"></app-reader-icon>
+        </button>
+
+        <button
+          type="button"
+          class="pdf-icon-btn"
+          (click)="togglePageReadAloud()"
+          title="Read Aloud (TTS)">
+          <app-reader-icon name="volume" [size]="18"></app-reader-icon>
+        </button>
+
+        <button
+          type="button"
+          class="pdf-icon-btn"
+          [class.active]="workbenchOpen && workbenchTab === 'notes'"
+          (click)="toggleWorkbench('notes')"
+          title="Margin Notes & Highlights (Alt+N)">
+          <app-reader-icon name="note" [size]="18"></app-reader-icon>
+        </button>
+
+        <button
+          type="button"
+          class="pdf-icon-btn"
+          [class.active]="workbenchOpen && (workbenchTab === 'ai' || workbenchTab === 'connections')"
+          (click)="toggleWorkbench('ai')"
+          title="AI Study Tutor & Library Connections">
+          <app-reader-icon name="sparkles" [size]="18"></app-reader-icon>
+        </button>
+
+        <!-- Paper Theme & Layout Popover -->
+        <div class="appearance-menu-anchor">
+          <button
+            type="button"
+            class="pdf-icon-btn"
+            [class.active]="showAppearanceMenu"
+            (click)="showAppearanceMenu = !showAppearanceMenu"
+            title="Paper Theme, Layout & Markup Tools">
+            <app-reader-icon name="settings" [size]="18"></app-reader-icon>
+          </button>
+
+          @if (showAppearanceMenu) {
+            <div class="popover-backdrop" (click)="showAppearanceMenu = false"></div>
+            <div class="appearance-popover">
+              <div class="pop-section">
+                <span class="pop-label">Paper Theme</span>
+                <div class="theme-swatches">
+                  @for (th of paperThemes; track th.id) {
+                    <button
+                      type="button"
+                      class="theme-chip"
+                      [class.selected]="paperTheme === th.id"
+                      [style.background]="th.swatchBg"
+                      [style.color]="th.swatchFg"
+                      (click)="setPaperTheme(th.id)">
+                      <span>{{ th.label }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <div class="pop-section">
+                <span class="pop-label">Margin Auto-Trim</span>
+                <div class="pop-pills">
+                  <button type="button" class="pop-pill" [class.active]="marginTrim === 'off'" (click)="setMarginTrim('off')">Off</button>
+                  <button type="button" class="pop-pill" [class.active]="marginTrim === 'comfort'" (click)="setMarginTrim('comfort')">Comfort (+12%)</button>
+                  <button type="button" class="pop-pill" [class.active]="marginTrim === 'deep'" (click)="setMarginTrim('deep')">Deep (+22%)</button>
+                </div>
+              </div>
+
+              <div class="pop-section">
+                <span class="pop-label">Page Layout & Tools</span>
+                <div class="pop-pills">
+                  <button type="button" class="pop-pill" [class.active]="zoom === 'page-width'" (click)="setZoomPreset('page-width')">Fit Width</button>
+                  <button type="button" class="pop-pill" [class.active]="zoom === 'page-fit'" (click)="setZoomPreset('page-fit')">Fit Page</button>
+                  <button type="button" class="pop-pill" [class.active]="spread !== 'off'" (click)="toggleTwoPageSpread()">2-Page Spread</button>
+                  <button type="button" class="pop-pill" (click)="rotateClockwise()">Rotate 90°</button>
+                  <button type="button" class="pop-pill" [class.active]="showNativeMarkupBar" (click)="showNativeMarkupBar = !showNativeMarkupBar">
+                    Freehand Ink Bar
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <button
+          type="button"
+          class="pdf-icon-btn desktop-only"
+          (click)="toggleFullscreen()"
+          [title]="isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'">
+          <app-reader-icon [name]="isFullscreen ? 'fullscreen-exit' : 'fullscreen'" [size]="18"></app-reader-icon>
+        </button>
+
+        <button
+          id="closePdfReaderButton"
+          type="button"
+          class="pdf-icon-btn close-btn"
+          [title]="'readerPdf.toolbar.closePdfReader' | transloco"
+          (click)="closeReader()">
+          <app-reader-icon name="close" [size]="19"></app-reader-icon>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Split-Screen Workspace: PDF Stage + Docked Study Workbench -->
+    <div class="pdf-workspace-row" [class.workbench-docked]="workbenchDocked">
+      <div
+        #pdfStageEl
+        class="pdf-stage"
+        [attr.data-paper-theme]="paperTheme"
+        [attr.data-margin-trim]="marginTrim"
+        [class.hide-native-toolbar]="!showNativeMarkupBar"
+        (mouseup)="onStageMouseUp()"
+        (touchend)="onStageMouseUp()">
+
+        <ngx-extended-pdf-viewer
+          [src]="bookData"
+          [authorization]="authorization"
+          [textLayer]="true"
+          [showToolbar]="showNativeMarkupBar"
+          [sidebarVisible]="sidebarVisible"
+          [showHandToolButton]="true"
+          [height]="'100%'"
+          [theme]="activeThemeSpec.isDark ? 'dark' : 'light'"
+          [backgroundColor]="activeThemeSpec.deskBg"
+          [(page)]="page"
+          [rotation]="rotation"
+          [zoom]="zoom"
+          [spread]="spread"
+          [enablePrint]="canPrint"
+          (pagesLoaded)="onPdfPagesLoaded($event)"
+          (pageChange)="onPageChange($event)"
+          (zoomChange)="onZoomChange($event)"
+          (spreadChange)="onSpreadChange($event)"
+          (annotationEditorEvent)="onAnnotationEditorEvent()">
+        </ngx-extended-pdf-viewer>
+      </div>
+
+      <app-study-workbench
+        [bookId]="bookId"
+        [bookFileId]="bookFileId"
+        [bookTitle]="bookTitle"
+        [readerFormat]="'PDF'"
+        [currentLocationCfi]="currentPageCfi"
+        [currentLocationLabel]="currentPageLabel"
+        [isOpen]="workbenchOpen"
+        [activeTab]="workbenchTab"
+        [contextPassage]="studyContextPassage"
+        [autoRunAiAction]="pendingAiAction"
+        [themeBg]="activeThemeSpec.chromeBg"
+        [themeFg]="activeThemeSpec.chromeFg"
+        [isDark]="activeThemeSpec.isDark"
+        (closed)="workbenchOpen = false"
+        (tabChange)="workbenchTab = $event"
+        (dockedChange)="workbenchDocked = $event"
+        (jumpToLocation)="onWorkbenchJump($event)"
+        (localSearchRequested)="runLocalPdfFind($event)">
+      </app-study-workbench>
+    </div>
+
+    <!-- Unified Floating Selection Study Bar (same UX as EPUB!) -->
+    <app-text-selection-popup
+      [visible]="showSelectionPopup"
+      [position]="popupPosition"
+      [showBelow]="showPopupBelow"
+      [selectedText]="selectedText"
+      (action)="handleSelectionAction($event)">
+    </app-text-selection-popup>
+
+    <app-reader-tts-bar></app-reader-tts-bar>
+  }
+</div>

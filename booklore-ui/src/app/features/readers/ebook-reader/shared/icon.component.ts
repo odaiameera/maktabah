@@ -35,7 +35,14 @@ export type ReaderIconName =
   | 'long-strip'
   | 'direction-ltr'
   | 'direction-rtl'
-  | 'magnifier';
+  | 'magnifier'
+  | 'sparkles'
+  | 'link'
+  | 'volume'
+  | 'dock'
+  | 'download'
+  | 'sun'
+  | 'crop';
 
 interface IconPath {
   d: string;
@@ -199,6 +206,44 @@ const ICONS: Record<ReaderIconName, IconPath[]> = {
     {d: 'M21 21l-5-5'},
     {d: 'M7,10 L13,10', type: 'line'},
     {d: 'M10,7 L10,13', type: 'line'}
+  ],
+  'sparkles': [
+    {d: 'M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z'},
+    {d: 'M5 17l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8L5 17z'},
+    {d: 'M19 15l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7L19 15z'}
+  ],
+  'link': [
+    {d: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'},
+    {d: 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'}
+  ],
+  'volume': [
+    {d: 'M11 5L6 9H2v6h4l5 4V5z'},
+    {d: 'M15.54 8.46a5 5 0 0 1 0 7.07'},
+    {d: 'M19.07 4.93a10 10 0 0 1 0 14.14'}
+  ],
+  'dock': [
+    {d: 'M3 4h18a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z'},
+    {d: 'M15,4 L15,20', type: 'line'}
+  ],
+  'download': [
+    {d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'},
+    {d: '7,10 12,15 17,10', type: 'polyline'},
+    {d: 'M12,15 L12,3', type: 'line'}
+  ],
+  'sun': [
+    {d: 'M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0', type: 'path'},
+    {d: 'M12,2 L12,4', type: 'line'},
+    {d: 'M12,20 L12,22', type: 'line'},
+    {d: 'M4.93,4.93 L6.34,6.34', type: 'line'},
+    {d: 'M17.66,17.66 L19.07,19.07', type: 'line'},
+    {d: 'M2,12 L4,12', type: 'line'},
+    {d: 'M20,12 L22,12', type: 'line'},
+    {d: 'M4.93,19.07 L6.34,17.66', type: 'line'},
+    {d: 'M17.66,6.34 L19.07,4.93', type: 'line'}
+  ],
+  'crop': [
+    {d: 'M6 2v14a2 2 0 0 0 2 2h14'},
+    {d: 'M18 22V8a2 2 0 0 0-2-2H2'}
   ]
 };
 

@@ -13,8 +13,14 @@
   </div>
   <span class="chapter-title">{{ bookTitle }}</span>
   <div class="header-right">
-    <button class="icon-btn desktop-only" (click)="onOpenNotes()" [title]="t('notes')">
+    <button class="icon-btn" (click)="onToggleReadAloud()" title="Read Aloud (TTS)">
+      <app-reader-icon name="volume" [size]="19"></app-reader-icon>
+    </button>
+    <button class="icon-btn desktop-only" (click)="onOpenNotes()" title="Study Workbench & Margin Notes">
       <app-reader-icon name="note"></app-reader-icon>
+    </button>
+    <button class="icon-btn desktop-only" (click)="onOpenStudyAi()" title="AI Tutor & Library Connections">
+      <app-reader-icon name="sparkles" [size]="19"></app-reader-icon>
     </button>
     <button class="icon-btn desktop-only" (click)="onToggleFullscreen()" [title]="isFullscreen ? t('exitFullscreen') : t('fullscreen')">
       <app-reader-icon [name]="isFullscreen ? 'fullscreen-exit' : 'fullscreen'" [size]="20"></app-reader-icon>

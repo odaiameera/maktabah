@@ -16,6 +16,11 @@ export class ReaderStyleService {
 
     let fontFaceRule = '';
     let actualFontFamily = null;
+    const needsGoogleFontsImport = typeof fontFamily === 'string'
+      && /Literata|Amiri|Noto Naskh Arabic|IBM Plex Sans Arabic/i.test(fontFamily);
+    const googleFontImportRule = needsGoogleFontsImport
+      ? `@import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap');`
+      : '';
 
     if (fontFamily !== null) {
       const customFontId = this.parseCustomFontId(fontFamily);
@@ -47,6 +52,7 @@ export class ReaderStyleService {
         }` : '';
 
     return `
+      ${googleFontImportRule}
       ${fontFaceRule}
       @namespace epub "http://www.idpf.org/2007/ops";
       @media print {
@@ -153,6 +159,14 @@ export class ReaderStyleService {
           line-height: ${lineHeight};
           text-align: ${justify ? 'justify' : 'start'} !important;
           hyphens: ${hyphenate ? 'auto' : 'none'};
+      }
+      /* Arabic & RTL vocalization (tashkeel) protection: prevent clipped harakat and broken ligatures */
+      :is([dir="rtl"], :lang(ar), [lang^="ar"]) :is(p, li, blockquote, dd, div, span),
+      :is(p, li, blockquote, dd):is([dir="rtl"], :lang(ar), [lang^="ar"]) {
+          line-height: ${Math.max(lineHeight, 1.9)} !important;
+          hyphens: none !important;
+          -webkit-hyphens: none !important;
+          letter-spacing: 0 !important;
       }
       ${overrideFont ? '' : ''}
       ${userStylesheet}

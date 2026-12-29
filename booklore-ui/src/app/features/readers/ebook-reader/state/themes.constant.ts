@@ -16,6 +16,11 @@ export interface Theme {
 
 export const themes: Theme[] = [
   {
+    name: 'maktabah', label: 'Maktabah Parchment',
+    light: {fg: '#1f2922', bg: '#faf6eb', link: '#244c3c'},
+    dark: {fg: '#e8e5dc', bg: '#14211b', link: '#6ee7b7'},
+  },
+  {
     name: 'default', label: 'Default',
     light: {fg: '#000000', bg: '#ffffff', link: '#0066cc'},
     dark: {fg: '#e0e0e0', bg: '#222222', link: '#77bbee'},

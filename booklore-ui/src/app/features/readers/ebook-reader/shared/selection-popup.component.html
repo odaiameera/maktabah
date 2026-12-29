@@ -62,6 +62,20 @@
       <app-reader-icon name="note" [size]="16"></app-reader-icon>
     </button>
 
+    <div class="divider"></div>
+
+    <button class="action-btn" (click)="onConnections()" title="Related in My Library">
+      <app-reader-icon name="link" [size]="16"></app-reader-icon>
+    </button>
+
+    <button class="action-btn" (click)="onAiExplain()" title="AI Explain / Translate">
+      <app-reader-icon name="sparkles" [size]="16"></app-reader-icon>
+    </button>
+
+    <button class="action-btn" (click)="onSpeak()" title="Read Aloud">
+      <app-reader-icon name="volume" [size]="16"></app-reader-icon>
+    </button>
+
     @if (overlappingAnnotationId) {
       <div class="divider"></div>
       <button class="action-btn delete-btn" (click)="onDelete()" [title]="t('deleteAnnotation')">

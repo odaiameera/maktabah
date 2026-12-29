@@ -6,7 +6,7 @@ import {ReaderIconComponent} from './icon.component';
 export type AnnotationStyle = 'highlight' | 'underline' | 'strikethrough' | 'squiggly';
 
 export interface TextSelectionAction {
-  type: 'select' | 'annotate' | 'delete' | 'dismiss' | 'preview' | 'search' | 'note';
+  type: 'select' | 'annotate' | 'delete' | 'dismiss' | 'preview' | 'search' | 'note' | 'connections' | 'ai' | 'tts';
   color?: string;
   style?: AnnotationStyle;
   annotationId?: number;
@@ -124,6 +124,24 @@ export class TextSelectionPopupComponent {
 
   onNote(): void {
     this.action.emit({type: 'note'});
+    this.showAnnotationOptions = false;
+    this.hasPreview = false;
+  }
+
+  onConnections(): void {
+    this.action.emit({type: 'connections', searchText: this.selectedText});
+    this.showAnnotationOptions = false;
+    this.hasPreview = false;
+  }
+
+  onAiExplain(): void {
+    this.action.emit({type: 'ai', searchText: this.selectedText});
+    this.showAnnotationOptions = false;
+    this.hasPreview = false;
+  }
+
+  onSpeak(): void {
+    this.action.emit({type: 'tts', searchText: this.selectedText});
     this.showAnnotationOptions = false;
     this.hasPreview = false;
   }

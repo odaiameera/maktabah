@@ -32,6 +32,14 @@ import {TextSelectionAction, TextSelectionPopupComponent} from './shared/selecti
 import {NoteDialogData, NoteDialogResult, ReaderNoteDialogComponent} from './dialogs/note-dialog.component';
 import {EbookShortcutsHelpComponent} from './dialogs/shortcuts-help.component';
 import {TranslocoPipe} from '@jsverse/transloco';
+import {
+  StudyWorkbenchComponent,
+  StudyWorkbenchTab,
+  WorkbenchJumpTarget
+} from '../shared-study/study-workbench.component';
+import {ReaderTtsBarComponent} from '../shared-study/reader-tts-bar.component';
+import {ReaderTtsService} from '../shared-study/reader-tts.service';
+import {StudyActionType} from '../shared-study/study-companion-api.service';
 
 @Component({
   selector: 'app-ebook-reader',
@@ -43,11 +51,12 @@ import {TranslocoPipe} from '@jsverse/transloco';
     ReaderQuickSettingsComponent,
     ReaderBookMetadataDialogComponent,
     ReaderSidebarComponent,
-    ReaderLeftSidebarComponent,
     ReaderNavbarComponent,
     TextSelectionPopupComponent,
     ReaderNoteDialogComponent,
     EbookShortcutsHelpComponent,
+    StudyWorkbenchComponent,
+    ReaderTtsBarComponent,
     TranslocoPipe
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -87,10 +96,20 @@ export class EbookReaderComponent implements OnInit, OnDestroy {
   public leftSidebarService = inject(ReaderLeftSidebarService);
   public viewManager = inject(ReaderViewManagerService);
   public stateService = inject(ReaderStateService);
+  private ttsService = inject(ReaderTtsService);
 
   protected bookId!: number;
   protected altBookType?: string;
   protected requestedFileId?: number;
+  protected resolvedBookFileId?: number;
+
+  workbenchOpen = false;
+  workbenchDocked = false;
+  workbenchTab: StudyWorkbenchTab = 'notes';
+  studyContextPassage = '';
+  pendingAiAction: StudyActionType | null = null;
+  localCfiFallbackResults: Array<{cfi: string; snippet: string; sectionLabel?: string}> = [];
+  isLocalCfiSearching = false;
 
   private hasLoadedOnce = false;
   private _fileUrl: string | null = null;
@@ -121,6 +140,14 @@ export class EbookReaderComponent implements OnInit, OnDestroy {
 
   get currentProgressData(): any {
     return this.progressService.currentProgressData;
+  }
+
+  get currentCfi(): string {
+    return this.progressService.currentCfi || '';
+  }
+
+  get currentChapterLabel(): string {
+    return this.progressService.currentChapterName || '';
   }
 
   ngOnInit() {
@@ -168,6 +195,21 @@ export class EbookReaderComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => this.showShortcutsHelp = true);
 
+    this.headerService.openWorkbenchTab$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(tab => {
+        if (this.workbenchOpen && this.workbenchTab === tab) {
+          this.workbenchOpen = false;
+        } else {
+          this.workbenchTab = tab;
+          this.workbenchOpen = true;
+        }
+      });
+
+    this.headerService.toggleReadAloud$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.toggleSectionReadAloud());
+
     this.isLoading = true;
     this.initializeFoliate().pipe(
       switchMap(() => this.epubCustomFontService.loadAndCacheFonts()),
@@ -199,6 +241,7 @@ export class EbookReaderComponent implements OnInit, OnDestroy {
     this.leftSidebarService.reset();
     this.headerService.reset();
     this.noteService.reset();
+    this.ttsService.stop();
     this.epubCustomFontService.cleanup();
 
     if (this._fileUrl) {
@@ -259,6 +302,7 @@ export class EbookReaderComponent implements OnInit, OnDestroy {
         );
       }),
       switchMap(({book, bookType, bookFileId}) => {
+        this.resolvedBookFileId = bookFileId;
         this.progressService.initialize(this.bookId, bookType, bookFileId);
         this.selectionService.initialize(this.bookId, this.destroy$);
         this.headerService.initialize(this.bookId, book.metadata?.title || '', this.destroy$);
@@ -365,10 +409,12 @@ export class EbookReaderComponent implements OnInit, OnDestroy {
             this.sidebarService.toggle('chapters');
             break;
           case 'toggle-search':
-            this.leftSidebarService.toggle('search');
+            this.workbenchTab = 'search';
+            this.workbenchOpen = !this.workbenchOpen;
             break;
           case 'toggle-notes':
-            this.leftSidebarService.toggle('notes');
+            this.workbenchTab = 'notes';
+            this.workbenchOpen = !this.workbenchOpen;
             break;
           case 'escape-pressed':
             if (this.showShortcutsHelp) {
@@ -471,11 +517,102 @@ export class EbookReaderComponent implements OnInit, OnDestroy {
   }
 
   handleSelectionAction(action: TextSelectionAction): void {
+    const text = action.searchText || this.selectedText;
     if (action.type === 'note') {
-      this.noteService.openNewNoteDialog();
+      this.studyContextPassage = text;
+      this.workbenchTab = 'notes';
+      this.workbenchOpen = true;
+      this.selectionService.hidePopup();
+      this.viewManager.clearSelection();
+    } else if (action.type === 'search') {
+      this.studyContextPassage = text;
+      this.workbenchTab = 'search';
+      this.workbenchOpen = true;
+      this.selectionService.hidePopup();
+      this.viewManager.clearSelection();
+      if (text) {
+        this.runFoliateLocalSearch(text);
+      }
+    } else if (action.type === 'connections') {
+      this.studyContextPassage = text;
+      this.workbenchTab = 'connections';
+      this.workbenchOpen = true;
+      this.selectionService.hidePopup();
+      this.viewManager.clearSelection();
+    } else if (action.type === 'ai') {
+      this.studyContextPassage = text;
+      this.workbenchTab = 'ai';
+      this.workbenchOpen = true;
+      this.pendingAiAction = 'EXPLAIN';
+      setTimeout(() => this.pendingAiAction = null, 100);
+      this.selectionService.hidePopup();
+      this.viewManager.clearSelection();
+    } else if (action.type === 'tts') {
+      if (text) {
+        this.ttsService.speakText(text);
+      }
+      this.selectionService.hidePopup();
+      this.viewManager.clearSelection();
     } else {
       this.selectionService.handleAction(action);
     }
+  }
+
+  toggleSectionReadAloud(): void {
+    if (this.ttsService.state.active) {
+      this.ttsService.stop();
+      return;
+    }
+    const text = this.selectedText || this.viewManager.getVisibleSectionText();
+    if (text) {
+      this.ttsService.speakText(text, () => this.viewManager.next());
+    }
+  }
+
+  onWorkbenchJump(target: WorkbenchJumpTarget): void {
+    if (target.cfi) {
+      this.viewManager.goTo(target.cfi).pipe(takeUntil(this.destroy$)).subscribe();
+    } else if (target.spineHref) {
+      this.viewManager.goTo(target.spineHref).pipe(takeUntil(this.destroy$)).subscribe();
+    } else if (target.spineIndex != null) {
+      this.viewManager.goTo(target.spineIndex).pipe(takeUntil(this.destroy$)).subscribe();
+    }
+  }
+
+  async runFoliateLocalSearch(query: string): Promise<void> {
+    if (!query || !query.trim()) {
+      this.localCfiFallbackResults = [];
+      return;
+    }
+    this.isLocalCfiSearching = true;
+    this.localCfiFallbackResults = [];
+    try {
+      const acc: Array<{cfi: string; snippet: string; sectionLabel?: string}> = [];
+      for await (const res of this.viewManager.search({query: query.trim()})) {
+        if (typeof res === 'string' && res === 'done') break;
+        if (res && 'subitems' in res && Array.isArray(res.subitems)) {
+          for (const sub of res.subitems) {
+            const ex = sub.excerpt || {};
+            acc.push({
+              cfi: sub.cfi,
+              snippet: `${ex.pre || ''}${ex.match || ''}${ex.post || ''}`.trim(),
+              sectionLabel: res.label
+            });
+          }
+          this.localCfiFallbackResults = [...acc];
+        }
+      }
+    } finally {
+      this.isLocalCfiSearching = false;
+    }
+  }
+
+  reloadAnnotationsOnView(): void {
+    this.annotationService.getAnnotations(this.bookId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(annots => {
+        this.viewManager.addAnnotations(this.annotationService.toViewAnnotations(annots));
+      });
   }
 
   onNoteSave(result: NoteDialogResult): void {

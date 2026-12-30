@@ -9,6 +9,7 @@ import DOMPurify from 'dompurify';
 import showdown from 'showdown';
 import {MessageService} from 'primeng/api';
 
+import {ReaderTtsService} from './reader-tts.service';
 import {ReaderIconComponent} from '../ebook-reader/shared/icon.component';
 import {Annotation, AnnotationService} from '../../../shared/service/annotation.service';
 import {BookNoteV2, BookNoteV2Service} from '../../../shared/service/book-note-v2.service';
@@ -71,6 +72,7 @@ export class StudyWorkbenchComponent implements OnInit, OnChanges, OnDestroy {
   @Output() highlightsUpdated = new EventEmitter<void>();
   @Output() annotationsChanged = new EventEmitter<void>();
 
+  protected readonly tts = inject(ReaderTtsService);
   private readonly studyApi = inject(StudyCompanionApiService);
   private readonly searchApi = inject(UnifiedSearchService);
   private readonly noteV2Service = inject(BookNoteV2Service);
@@ -151,6 +153,7 @@ export class StudyWorkbenchComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (['bookId', 'bookFileId'].some(key => changes[key] && !changes[key].firstChange)) {
+      this.tts.stop();
       this.bookChanged$.next();
       this.cancelAi$.next();
       this.aiSource = undefined;

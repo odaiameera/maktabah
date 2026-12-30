@@ -172,9 +172,15 @@
                 <div class="card-main">
                   <div class="card-top">
                     <span class="card-loc" dir="auto">{{ hl.chapterTitle || 'Highlight' }}</span>
-                    <button type="button" class="mini-action danger" (click)="deleteHighlight(hl.id, $event)" title="Remove highlight">
-                      <app-reader-icon name="trash" [size]="13"></app-reader-icon>
-                    </button>
+                    <div class="card-actions">
+                      <button type="button" class="mini-action" title="Listen or explain" aria-label="Listen to or explain highlight"
+                              (click)="$event.stopPropagation(); tts.offer(bookId, hl.text, 'selection')">
+                        <app-reader-icon name="volume" [size]="15"></app-reader-icon>
+                      </button>
+                      <button type="button" class="mini-action danger" (click)="deleteHighlight(hl.id, $event)" title="Remove highlight">
+                        <app-reader-icon name="trash" [size]="13"></app-reader-icon>
+                      </button>
+                    </div>
                   </div>
                   <blockquote class="card-quote" dir="auto">{{ hl.text }}</blockquote>
                   @if (hl.note) {

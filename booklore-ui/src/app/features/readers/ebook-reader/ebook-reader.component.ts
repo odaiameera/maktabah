@@ -545,7 +545,7 @@ export class EbookReaderComponent implements OnInit, OnDestroy {
       this.viewManager.clearSelection();
     } else if (action.type === 'tts') {
       if (text) {
-        this.ttsService.speakText(text);
+        this.ttsService.offer(this.bookId, text, 'selection');
       }
       this.selectionService.hidePopup();
       this.viewManager.clearSelection();
@@ -555,14 +555,18 @@ export class EbookReaderComponent implements OnInit, OnDestroy {
   }
 
   toggleSectionReadAloud(): void {
-    if (this.ttsService.state.active) {
+    if (this.ttsService.state.active || this.ttsService.passage()) {
       this.ttsService.stop();
       return;
     }
-    const text = this.selectedText || this.viewManager.getVisibleSectionText();
-    if (text) {
-      this.ttsService.speakText(text, () => this.viewManager.next());
+    if (this.selectedText) {
+      this.ttsService.offer(this.bookId, this.selectedText, 'selection');
+      this.selectionService.hidePopup();
+      this.viewManager.clearSelection();
+      return;
     }
+    const text = this.viewManager.getVisibleSectionText();
+    if (text) this.ttsService.offer(this.bookId, text, 'section', () => this.viewManager.next());
   }
 
   onWorkbenchJump(target: WorkbenchJumpTarget): void {

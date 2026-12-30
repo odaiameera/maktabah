@@ -169,6 +169,7 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   popupPosition = {x: 0, y: 0};
   showPopupBelow = false;
   selectedText = '';
+  private selectedPassage = '';
   private selection?: ReturnType<typeof pdfSelection>;
   private readonly studyHighlights = new PdfStudyHighlights();
   private selectionTimer?: ReturnType<typeof setTimeout>;
@@ -500,6 +501,7 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
     if (rect.width === 0 && rect.height === 0) return;
 
     const showBelow = rect.top < 165;
+    this.selectedPassage = sel.toString().trim();
     this.selectedText = text;
     this.showPopupBelow = showBelow;
     this.popupPosition = {
@@ -530,7 +532,7 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
           this.structuredAnnotationService.createAnnotation({
             bookId: this.bookId,
             cfi: anchor,
-            text: text.slice(0, 4800),
+            text: (this.selectedPassage || text).slice(0, 4800),
             color: action.color || '#FACC15',
             style: action.style || 'highlight',
             chapterTitle: `Page ${page}`
@@ -578,7 +580,7 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
 
       case 'tts':
         if (text) {
-          this.ttsService.speakText(text);
+          this.ttsService.offer(this.bookId, this.selectedPassage || text, 'selection');
         }
         this.dismissSelection();
         break;
@@ -592,6 +594,7 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   private dismissSelection(): void {
     this.showSelectionPopup = false;
     this.selectedText = '';
+    this.selectedPassage = '';
     this.selection = null;
     this.paintHighlights();
     window.getSelection()?.removeAllRanges();
@@ -632,27 +635,36 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   }
 
   async togglePageReadAloud(): Promise<void> {
-    if (this.ttsService.state.active) {
+    if (this.ttsService.state.active || this.ttsService.passage()) {
       this.ttsService.stop();
       return;
     }
     if (this.selectedText) {
-      this.ttsService.speakText(this.selectedText);
+      this.ttsService.offer(this.bookId, this.selectedPassage || this.selectedText, 'selection');
+      this.dismissSelection();
       return;
     }
     await this.speakPageAndAdvance(this.page);
   }
 
-  private async speakPageAndAdvance(pageNum: number): Promise<void> {
+  private async speakPageAndAdvance(pageNum: number, device = false): Promise<void> {
+    const requestId = this.ttsService.playbackId;
     try {
       const pageText = await this.pdfViewerService.getPageAsText(pageNum);
+      if (requestId !== this.ttsService.playbackId || this.page !== pageNum) return;
       if (pageText && pageText.trim()) {
-        this.ttsService.speakText(pageText, () => {
-          if (this.totalPages && this.page < this.totalPages) {
-            this.nextPage();
-            setTimeout(() => this.speakPageAndAdvance(this.page), 250);
-          }
-        });
+        const advance = () => {
+          if (this.page !== pageNum || !this.totalPages || this.page >= this.totalPages) return;
+          const turnId = this.ttsService.playbackId;
+          this.nextPage();
+          setTimeout(() => {
+            if (turnId === this.ttsService.playbackId && this.page === pageNum + 1) {
+              void this.speakPageAndAdvance(this.page, true);
+            }
+          }, 250);
+        };
+        if (device) this.ttsService.speakText(pageText, advance);
+        else this.ttsService.offer(this.bookId, pageText, 'page', advance);
       } else {
         this.messageService.add({
           severity: 'info',
@@ -661,7 +673,9 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
         });
       }
     } catch {
-      // Ignore extraction failures
+      if (requestId === this.ttsService.playbackId) {
+        this.messageService.add({severity: 'warn', summary: 'Could not read the text on this page'});
+      }
     }
   }
 

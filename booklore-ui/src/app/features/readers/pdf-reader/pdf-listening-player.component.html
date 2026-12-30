@@ -1,0 +1,87 @@
+@let here = audio.cursor();
+@let mark = audio.saved();
+@let engine = audio.engine();
+@let isCloud = engine === 'cloud';
+@let speed = isCloud ? audio.rate() : tts.state.rate;
+@let action = audio.playing() ? 'Pause' : audio.error() ? 'Retry' : 'Play';
+@if (!engine) {
+  <section class="sheet" aria-label="Read aloud">
+    <header>Listen to this PDF
+      <button type="button" aria-label="Close and stop reading" (click)="audio.stop()"><app-reader-icon name="close" [size]="17"/></button>
+    </header>
+    @if (mark && !mark.finished && mark.page <= audio.pages) {
+      <button type="button" class="resume" (click)="audio.start('cloud', true)">
+        Resume with OpenAI · p. {{ mark.page }}, ¶ {{ mark.paragraph + 1 }}
+      </button>
+      @if (tts.state.supported) {
+        <button type="button" class="resume" (click)="audio.start('device', true)">Resume with device voice · p. {{ mark.page }}, ¶ {{ mark.paragraph + 1 }}</button>
+      }
+    }
+    <div class="row">
+      <button type="button" [attr.aria-pressed]="audio.continuous()" (click)="audio.continuous.set(true)">From p. {{ viewPage() }}</button>
+      <button type="button" [attr.aria-pressed]="!audio.continuous()" (click)="audio.continuous.set(false)">This page only</button>
+    </div>
+    <div class="row">
+      <button type="button" class="start-cloud" (click)="audio.start('cloud', false, viewPage())">Read with OpenAI</button>
+      @if (tts.state.supported) {
+        <button type="button" (click)="audio.start('device', false, viewPage())">Device voice</button>
+      }
+    </div>
+    <small>OpenAI uses API credits. {{ audio.continuous() ? 'Reading continues across pages until stopped.' : 'Reading stops at the end of the chosen page.' }} Device voice uses no OpenAI credits.</small>
+    @if (audio.warning()) { <small role="status">{{ audio.warning() }}</small> }
+  </section>
+} @else {
+  @if (options() || (audio.error() && !audio.sideTrip())) {
+    <section class="sheet" aria-label="Listening options">
+      <header>{{ isCloud ? 'OpenAI' : 'Device voice' }} · {{ audio.continuous() ? 'Continuous' : 'One page' }}
+        <button type="button" aria-label="Stop and save place" (click)="audio.stop()"><app-reader-icon name="close" [size]="17"/></button>
+      </header>
+      @if (audio.error()) { <p role="alert">{{ audio.error() }}</p> }
+      @if (audio.warning()) { <small role="status">{{ audio.warning() }}</small> }
+      <div class="row">
+        <button type="button" (click)="moveTo(viewPage())">Read here · p. {{ viewPage() }}</button>
+        <button type="button" (click)="changeSpeed()">Speed · {{ speed }}×</button>
+      </div>
+      @if (isCloud) {
+        <small>Speed applies to newly generated audio. OpenAI uses API credits.</small>
+        @if (tts.state.supported) {
+          <button type="button" class="wide" (click)="options.set(false); audio.useDevice()">Continue with device voice</button>
+        }
+      } @else {
+        @for (lang of languages; track lang.code) {
+          <label>{{ lang.name }}
+            <select #menu [disabled]="!tts.voices()[lang.code].length" (change)="tts.setVoice(lang.code, menu.value)">
+              <option value="" [selected]="!tts.preferredVoice(lang.code)">Automatic</option>
+              @for (v of tts.voices()[lang.code]; track $index) {
+                <option [value]="v.voiceURI" [selected]="v.voiceURI === tts.preferredVoice(lang.code)">{{ v.name }}{{ v.localService ? '' : ' · online' }}</option>
+              }
+            </select>
+          </label>
+        }
+        <small>Online voices may send text to their provider.</small>
+      }
+      <button type="button" class="wide" (click)="audio.stop()">Stop &amp; save place</button>
+    </section>
+  }
+  @if (audio.sideTrip()) {
+    <button type="button" class="return" (click)="audio.toggle()">Resume book · p. {{ here.page }}</button>
+  }
+  <section class="pdf-mini" dir="ltr" aria-label="PDF audio player">
+    <button type="button" class="location" [class.away]="!audio.following()" (click)="audio.follow()"
+            [attr.aria-label]="'Follow narration on page ' + here.page + ', paragraph ' + (here.paragraph + 1)" title="Return to listening position">
+      <span>p. {{ here.page }}</span>
+      <small aria-live="polite">{{ audio.ended() ? 'End' : isCloud && audio.cloud.status() === 'loading' ? '…' : '¶ ' + (here.paragraph + 1) + (audio.count() ? '/' + audio.count() : '') }}</small>
+    </button>
+    <div class="transport">
+      <button type="button" aria-label="Previous page" title="Previous page" [disabled]="!audio.canSkip('page', -1)" (click)="audio.skip('page', -1)"><app-reader-icon name="chevron-first" [size]="22"/></button>
+      <button type="button" aria-label="Previous paragraph" title="Previous paragraph" [disabled]="!audio.canSkip('paragraph', -1)" (click)="audio.skip('paragraph', -1)"><app-reader-icon name="chevron-left" [size]="22"/></button>
+      <button type="button" class="play" [attr.aria-label]="action" [title]="audio.sideTrip() ? 'Return to book' : action" (click)="audio.toggle()"><app-reader-icon [name]="audio.playing() ? 'pause' : 'play'" [size]="19"/></button>
+      <button type="button" aria-label="Next paragraph" title="Next paragraph" [disabled]="!audio.canSkip('paragraph', 1)" (click)="audio.skip('paragraph', 1)"><app-reader-icon name="chevron-right" [size]="22"/></button>
+      <button type="button" aria-label="Next page" title="Next page" [disabled]="!audio.canSkip('page', 1)" (click)="audio.skip('page', 1)"><app-reader-icon name="chevron-last" [size]="22"/></button>
+    </div>
+    <div class="extras">
+      <button type="button" class="speed" title="Playback speed" (click)="changeSpeed()">{{ speed }}×</button>
+      <button type="button" class="more" [class.warning]="!!audio.warning()" aria-label="Listening options" [attr.aria-expanded]="options()" title="Listening options" (click)="options.set(!options())"><app-reader-icon name="dots-vertical" [size]="20"/></button>
+    </div>
+  </section>
+}

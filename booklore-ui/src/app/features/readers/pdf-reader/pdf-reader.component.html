@@ -34,7 +34,7 @@
         </button>
 
         <div class="page-stepper">
-          <button type="button" class="pdf-icon-btn small" (click)="prevPage()" [disabled]="page <= 1" title="Previous page">
+          <button type="button" class="pdf-icon-btn small" (click)="prevPage()" [disabled]="toolbarPage <= 1" title="Previous page">
             <app-reader-icon name="chevron-left" [size]="16"></app-reader-icon>
           </button>
           <input
@@ -47,7 +47,7 @@
             (blur)="goToPageInput()"
             aria-label="Page number" />
           <span class="page-total">/ {{ totalPages || '–' }}</span>
-          <button type="button" class="pdf-icon-btn small" (click)="nextPage()" [disabled]="totalPages > 0 && page >= totalPages" title="Next page">
+          <button type="button" class="pdf-icon-btn small" (click)="nextPage()" [disabled]="totalPages > 0 && toolbarPage >= totalPages" title="Next page">
             <app-reader-icon name="chevron-right" [size]="16"></app-reader-icon>
           </button>
         </div>
@@ -87,6 +87,8 @@
         <button
           type="button"
           class="pdf-icon-btn"
+          [class.active]="listening.visible()"
+          [disabled]="!totalPages"
           (click)="togglePageReadAloud()"
           title="Read Aloud (TTS)">
           <app-reader-icon name="volume" [size]="18"></app-reader-icon>
@@ -193,6 +195,7 @@
         [attr.data-paper-theme]="paperTheme"
         [attr.data-margin-trim]="marginTrim"
         [class.hide-native-toolbar]="!showNativeMarkupBar"
+        (wheel)="listening.browse()" (touchmove)="listening.browse()"
         (pointerdown)="startSelection($event)">
 
         <ngx-extended-pdf-viewer
@@ -206,7 +209,7 @@
           [height]="'100%'"
           [theme]="activeThemeSpec.isDark ? 'dark' : 'light'"
           [backgroundColor]="activeThemeSpec.deskBg"
-          [(page)]="page"
+          [page]="page"
           [rotation]="rotation"
           [zoom]="zoom"
           [spread]="spread"
@@ -253,6 +256,11 @@
       (action)="handleSelectionAction($event)">
     </app-text-selection-popup>
 
-    <app-reader-tts-bar [class.aside-open]="workbenchOpen"></app-reader-tts-bar>
+    @if (listening.visible()) {
+      <app-pdf-listening-player [viewPage]="toolbarPage" [class.aside-open]="workbenchOpen" />
+    }
+    @if (!listening.engine() || listening.sideTrip()) {
+      <app-reader-tts-bar [class.aside-open]="workbenchOpen" [class.book-paused]="listening.sideTrip()" />
+    }
   }
 </div>

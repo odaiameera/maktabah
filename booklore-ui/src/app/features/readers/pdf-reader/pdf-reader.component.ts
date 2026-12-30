@@ -34,6 +34,10 @@ import {
   StudyWorkbenchTab,
   WorkbenchJumpTarget
 } from '../shared-study/study-workbench.component';
+import {PdfListeningPlayerComponent} from './pdf-listening-player.component';
+import {PdfListeningService} from './pdf-listening.service';
+import {listeningPlan} from './pdf-listening-plan';
+import {RealtimeNarrationService} from '../shared-study/realtime-narration.service';
 import {ReaderTtsBarComponent} from '../shared-study/reader-tts-bar.component';
 import {ReaderTtsService} from '../shared-study/reader-tts.service';
 import {StudyActionType} from '../shared-study/study-companion-api.service';
@@ -64,8 +68,10 @@ interface PaperThemeSpec {
     ReaderIconComponent,
     TextSelectionPopupComponent,
     StudyWorkbenchComponent,
-    ReaderTtsBarComponent
+    ReaderTtsBarComponent,
+    PdfListeningPlayerComponent
   ],
+  providers: [PdfListeningService, RealtimeNarrationService],
   templateUrl: './pdf-reader.component.html',
   styleUrl: './pdf-reader.component.scss',
 })
@@ -201,6 +207,9 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   private pdfAnnotationService = inject(PdfAnnotationService);
   private structuredAnnotationService = inject(AnnotationService);
   private ttsService = inject(ReaderTtsService);
+  readonly listening = inject(PdfListeningService);
+  private listenerId?: number;
+  private listeningResize?: ResizeObserver;
   private readonly t = inject(TranslocoService);
 
   get activeThemeSpec(): PaperThemeSpec {
@@ -234,6 +243,9 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
       .subscribe(() => this.persistAnnotations());
 
     this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
+      this.listening.detach();
+      this.totalPages = 0;
+      this.requestedLeaf = undefined;
       this.isLoading = true;
       this.bookId = +params.get('bookId')!;
       const qMap = this.route.snapshot.queryParamMap;
@@ -277,8 +289,10 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
             this.spread = bookSetting.pdfSettings?.spread || myself.userSettings.pdfReaderSetting.pageSpread || 'off';
           }
 
+          this.listenerId = myself.id;
           this.canPrint = myself.permissions.canDownload || myself.permissions.admin;
           this.page = this.deepLinkPage || book.pdfProgress?.page || 1;
+          this.requestedLeaf = this.page;
           this.pageInput = this.page;
 
           const queryParts: string[] = [];
@@ -307,37 +321,51 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
     });
   }
 
+  // The viewer may report the left leaf for a manual jump to the right leaf of a spread.
+  // Retain the requested page until the reader actually browses away from that spread.
+  private requestedLeaf?: number;
+
+  get toolbarPage(): number {
+    if (this.listening.engine() && this.listening.following()) return this.listening.cursor().page;
+    return this.requestedLeaf ?? this.page;
+  }
+
   onPageChange(page: number | undefined): void {
-    if (page === undefined) return;
-    this.pageInput = page;
-    if (page !== this.page) {
-      this.page = page;
+    if (page === undefined || !this.totalPages) return;
+    const offset = this.spread === 'odd' ? 1 : 0;
+    // Before audio starts there may be no requested leaf. A scrollbar jump still counts as browsing.
+    const anchor = this.requestedLeaf ?? this.page;
+    if (page !== anchor && (this.spread === 'off'
+      || Math.floor((anchor - offset) / 2) !== Math.floor((page - offset) / 2))) {
+      this.listening.browse();
+      this.requestedLeaf = undefined;
+    }
+    page = this.requestedLeaf ?? page;
+    const changed = page !== this.page;
+    this.page = page;
+    this.pageInput = this.toolbarPage;
+    if (changed) {
       this.updateProgress();
       const percentage = this.totalPages > 0 ? Math.round((this.page / this.totalPages) * 1000) / 10 : 0;
       this.readingSessionService.updateProgress(this.page.toString(), percentage);
     }
   }
 
+  private selectViewPage(page: number): void {
+    if (!this.totalPages || page < 1 || page > this.totalPages) return;
+    this.listening.browse();
+    this.requestedLeaf = page;
+    this.onPageChange(page);
+  }
+
   goToPageInput(): void {
-    if (!this.totalPages) return;
-    const clamped = Math.max(1, Math.min(this.totalPages, Math.floor(Number(this.pageInput) || 1)));
-    this.page = clamped;
-    this.pageInput = clamped;
+    const page = Math.max(1, Math.min(this.totalPages, Math.floor(Number(this.pageInput) || 1)));
+    if (page !== this.toolbarPage) this.selectViewPage(page);
+    this.pageInput = this.toolbarPage;
   }
 
-  prevPage(): void {
-    if (this.page > 1) {
-      this.page = this.page - 1;
-      this.pageInput = this.page;
-    }
-  }
-
-  nextPage(): void {
-    if (!this.totalPages || this.page < this.totalPages) {
-      this.page = this.page + 1;
-      this.pageInput = this.page;
-    }
-  }
+  prevPage(): void { this.selectViewPage(this.toolbarPage - 1); }
+  nextPage(): void { this.selectViewPage(this.toolbarPage + 1); }
 
   setPaperTheme(theme: PdfPaperTheme): void {
     this.paperTheme = theme;
@@ -408,10 +436,15 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
 
   onPdfPagesLoaded(event: { pagesCount: number }): void {
     this.totalPages = event.pagesCount;
-    if (this.deepLinkPage && this.deepLinkPage <= this.totalPages) {
-      this.page = this.deepLinkPage;
-      this.pageInput = this.deepLinkPage;
-    }
+    this.listening.attach({
+      bookId: this.bookId, fileId: this.bookFileId, userId: this.listenerId, pages: this.totalPages,
+      read: async page => listeningPlan(await this.pdfViewerService.getPageAsLines(page)),
+      show: (page, follow, explicit) => this.showListeningPage(page, follow, explicit)
+    });
+    // Keep a saved right-hand page through PDF.js's initial left-leaf notification.
+    this.page = Math.min(this.totalPages, Math.max(1, this.deepLinkPage ?? this.page));
+    this.requestedLeaf = this.page;
+    this.pageInput = this.page;
     const percentage = this.totalPages > 0 ? Math.round((this.page / this.totalPages) * 1000) / 10 : 0;
     this.readingSessionService.startSession(this.bookId, 'PDF', this.page.toString(), percentage);
     this.readingSessionService.updateProgress(this.page.toString(), percentage);
@@ -616,9 +649,17 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   }
 
   onWorkbenchJump(target: WorkbenchJumpTarget): void {
+    if (!this.totalPages) {
+      if (target.pageNumber && Number.isInteger(target.pageNumber) && target.pageNumber > 0) {
+        this.deepLinkPage = target.pageNumber;
+        this.deepLinkHighlight = target.query ?? undefined;
+      } else if (target.query) {
+        this.deepLinkHighlight = target.query;
+      }
+      return;
+    }
     if (target.pageNumber && target.pageNumber >= 1 && (!this.totalPages || target.pageNumber <= this.totalPages)) {
-      this.page = target.pageNumber;
-      this.pageInput = target.pageNumber;
+      this.selectViewPage(target.pageNumber);
     }
     if (target.query) {
       this.runLocalPdfFind(target.query);
@@ -634,50 +675,54 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
     }
   }
 
-  async togglePageReadAloud(): Promise<void> {
-    if (this.ttsService.state.active || this.ttsService.passage()) {
-      this.ttsService.stop();
-      return;
-    }
+  togglePageReadAloud(): void {
     if (this.selectedText) {
       this.ttsService.offer(this.bookId, this.selectedPassage || this.selectedText, 'selection');
       this.dismissSelection();
-      return;
+    } else if (this.listening.visible() || this.ttsService.state.active || this.ttsService.passage()) {
+      this.listening.stop();
+    } else if (this.totalPages) {
+      this.listening.offer(this.toolbarPage);
     }
-    await this.speakPageAndAdvance(this.page);
   }
 
-  private async speakPageAndAdvance(pageNum: number, device = false): Promise<void> {
-    const requestId = this.ttsService.playbackId;
-    try {
-      const pageText = await this.pdfViewerService.getPageAsText(pageNum);
-      if (requestId !== this.ttsService.playbackId || this.page !== pageNum) return;
-      if (pageText && pageText.trim()) {
-        const advance = () => {
-          if (this.page !== pageNum || !this.totalPages || this.page >= this.totalPages) return;
-          const turnId = this.ttsService.playbackId;
-          this.nextPage();
-          setTimeout(() => {
-            if (turnId === this.ttsService.playbackId && this.page === pageNum + 1) {
-              void this.speakPageAndAdvance(this.page, true);
-            }
-          }, 250);
-        };
-        if (device) this.ttsService.speakText(pageText, advance);
-        else this.ttsService.offer(this.bookId, pageText, 'page', advance);
-      } else {
-        this.messageService.add({
-          severity: 'info',
-          summary: 'No selectable text on this page',
-          detail: 'Image-only scanned pages require an embedded text layer for Read Aloud.'
-        });
+  private showListeningPage(page: number | null, follow: boolean, explicit = false): void {
+    const stage = this.pdfStageEl?.nativeElement;
+    const leaf = page ? stage?.querySelector<HTMLElement>(`.page[data-page-number="${page}"]`) : null;
+    if (!explicit && follow && this.listeningResize && page === this.page && leaf?.hasAttribute('data-listening')) return;
+    this.listeningResize?.disconnect();
+    this.listeningResize = undefined;
+    if (!stage) return;
+    stage.querySelector('[data-listening]')?.removeAttribute('data-listening');
+    if (!page) return;
+    leaf?.setAttribute('data-listening', '');
+    if (!follow) return;
+    this.requestedLeaf = page;
+    this.onPageChange(page);
+    const view = stage.querySelector<HTMLElement>('#viewerContainer');
+    if (!leaf || !view) return;
+    // In a spread PDF.js can report the left leaf even while the right one is playing.
+    // Move only the PDF scroller, and only if a page turn or resize puts the leaf out of view.
+    const reveal = () => {
+      if (!this.listening.following() || !leaf.hasAttribute('data-listening')) return;
+      const area = stage.getBoundingClientRect();
+      const rect = leaf.getBoundingClientRect();
+      if (rect.left < area.left - 1 || rect.right > area.right + 1) {
+        view.scrollLeft += rect.left - area.left - Math.max(0, (view.clientWidth - rect.width) / 2);
       }
-    } catch {
-      if (requestId === this.ttsService.playbackId) {
-        this.messageService.add({severity: 'warn', summary: 'Could not read the text on this page'});
+      if (rect.top < area.top - 1 || rect.bottom > area.bottom + 1) {
+        view.scrollTop += rect.top - area.top - 4;
       }
-    }
+    };
+    this.listeningResize = new ResizeObserver(reveal);
+    this.listeningResize.observe(stage);
+    this.listeningResize.observe(leaf);
+    reveal();
   }
+
+  @HostListener('window:pagehide')
+  @HostListener('document:visibilitychange')
+  flushListening(): void { this.listening.flush(); }
 
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
@@ -690,6 +735,7 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
       return;
     }
     if (isInput) return;
+    if (['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(event.key)) this.listening.browse();
 
     if (event.altKey && event.key.toLowerCase() === 'n') {
       event.preventDefault();
@@ -725,7 +771,7 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     clearTimeout(this.selectionTimer);
     this.studyHighlights.clear();
-    this.ttsService.stop();
+    this.listening.detach();
     if (this.readingSessionService.isSessionActive()) {
       const percentage = this.totalPages > 0 ? Math.round((this.page / this.totalPages) * 1000) / 10 : 0;
       this.readingSessionService.endSession(this.page.toString(), percentage);
@@ -739,7 +785,7 @@ export class PdfReaderComponent implements OnInit, OnDestroy {
   }
 
   closeReader = (): void => {
-    this.ttsService.stop();
+    this.listening.detach();
     if (this.readingSessionService.isSessionActive()) {
       const percentage = this.totalPages > 0 ? Math.round((this.page / this.totalPages) * 1000) / 10 : 0;
       this.readingSessionService.endSession(this.page.toString(), percentage);

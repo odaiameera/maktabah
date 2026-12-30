@@ -1,5 +1,5 @@
 import {DestroyRef, Injectable, NgZone, inject, signal} from '@angular/core';
-import {BehaviorSubject} from 'rxjs';
+import {BehaviorSubject, Subject} from 'rxjs';
 import {NarrationMode, RealtimeNarrationService} from './realtime-narration.service';
 
 interface Passage {
@@ -47,6 +47,9 @@ export class ReaderTtsService {
   private currentIdx = 0;
   private generationId = 0;
   private onCompleteNextPage?: () => void;
+  private segmentStarted?: () => void;
+  private segmentFailed?: () => void;
+  readonly beforeSelection = new Subject<number>();
 
   private readonly stateSubject = new BehaviorSubject<TtsState>({
     supported: typeof window !== 'undefined' && 'speechSynthesis' in window,
@@ -86,6 +89,7 @@ export class ReaderTtsService {
   /** A selection alone never sends text or starts a paid request. */
   offer(bookId: number, text: string, scope: Passage['scope'], nextDevicePage?: () => void): void {
     if (!text?.trim()) return;
+    if (scope === 'selection') this.beforeSelection.next(bookId);
     this.stop();
     this.passage.set({bookId, text, scope, nextDevicePage});
   }
@@ -122,7 +126,7 @@ export class ReaderTtsService {
     return parts;
   }
 
-  speakText(rawText: string, onCompleteNextPage?: () => void): void {
+  speakText(rawText: string, onCompleteNextPage?: () => void, onStarted?: () => void, onFailed?: () => void): void {
     if (!this.state.supported) return;
     const cleaned = (rawText || '').replace(/[^\S\r\n]+/g, ' ').trim();
     if (!cleaned) return;
@@ -130,6 +134,8 @@ export class ReaderTtsService {
     this.stop();
     this.refreshVoices();
     this.onCompleteNextPage = onCompleteNextPage;
+    this.segmentStarted = onStarted;
+    this.segmentFailed = onFailed;
     this.segments = this.splitIntoSentences(cleaned);
     if (this.segments.length === 0) return;
 
@@ -222,6 +228,8 @@ export class ReaderTtsService {
     this.passage.set(null);
     this.generationId++;
     this.onCompleteNextPage = undefined;
+    this.segmentStarted = undefined;
+    this.segmentFailed = undefined;
     if (this.state.supported) {
       try {
         window.speechSynthesis.cancel();
@@ -270,6 +278,12 @@ export class ReaderTtsService {
       totalSegments: this.segments.length
     });
 
+    utterance.onstart = () => this.zone.run(() => {
+      if (gen !== this.generationId) return;
+      this.segmentStarted?.();
+      this.segmentStarted = undefined;
+    });
+
     utterance.onend = () => {
       this.zone.run(() => {
         if (gen !== this.generationId) return;
@@ -292,7 +306,9 @@ export class ReaderTtsService {
       }
       this.zone.run(() => {
         if (gen === this.generationId) {
+          const failed = this.segmentFailed;
           this.stop();
+          failed?.();
         }
       });
     };

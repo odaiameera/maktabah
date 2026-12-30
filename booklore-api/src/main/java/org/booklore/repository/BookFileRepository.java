@@ -22,6 +22,8 @@ public interface BookFileRepository extends JpaRepository<BookFileEntity, Long> 
             @Param("fileSubPath") String fileSubPath,
             @Param("fileName") String fileName);
 
+    boolean existsByIdAndBookIdAndBookType(Long fileId, Long bookId, org.booklore.model.enums.BookFileType bookType);
+
     @Query("SELECT COUNT(bf) FROM BookFileEntity bf WHERE bf.book.id = :bookId")
     long countByBookId(@Param("bookId") Long bookId);
 }

@@ -57,7 +57,7 @@ import {ReaderTtsService} from './reader-tts.service';
     .listen-panel {
       position: fixed;
       z-index: 9510;
-      bottom: max(56px, calc(env(safe-area-inset-bottom) + 18px));
+      bottom: var(--reader-panel-bottom, max(56px, calc(env(safe-area-inset-bottom) + 18px)));
       left: var(--reader-audio-center, 50%);
       transform: translateX(-50%);
       box-sizing: border-box;

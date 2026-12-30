@@ -1,0 +1,54 @@
+import {TestBed} from '@angular/core/testing';
+import {provideHttpClient} from '@angular/common/http';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {describe, expect, it, vi} from 'vitest';
+import {PdfListeningPlayerComponent} from './pdf-listening-player.component';
+import {PdfListeningService} from './pdf-listening.service';
+import {RealtimeNarrationService} from '../shared-study/realtime-narration.service';
+
+describe('Five-button PDF transport', () => {
+  it('keeps both skip distances on either side of Play and honours explicit cloud opt-in', async () => {
+    TestBed.configureTestingModule({providers: [PdfListeningService, provideHttpClient(), provideHttpClientTesting()]});
+    const f = TestBed.createComponent(PdfListeningPlayerComponent);
+    const p = TestBed.inject(PdfListeningService);
+    const cloud = vi.spyOn(TestBed.inject(RealtimeNarrationService), 'playSequence').mockImplementation(() => undefined);
+    let finishExtraction!: () => void;
+    const extraction = new Promise<void>(resolve => finishExtraction = resolve);
+    p.attach({bookId: 7, pages: 14, read: async () => {
+      await extraction;
+      return {paragraphs: [['One.'], ['Two.']], fingerprint: 'eeeeeeee'};
+    }, show: vi.fn()});
+    p.offer(11);
+    f.componentRef.setInput('viewPage', 11);
+    f.detectChanges();
+    const dom: HTMLElement = f.nativeElement;
+    expect(cloud).not.toHaveBeenCalled();
+    (dom.querySelector('button.start-cloud') as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(cloud).toHaveBeenCalledOnce();
+    const buttons = Array.from(dom.querySelectorAll<HTMLButtonElement>('.transport button'));
+    expect(buttons.map(b => b.ariaLabel)).toEqual(['Previous page', 'Previous paragraph', 'Pause', 'Next paragraph', 'Next page']);
+    buttons[2].click();
+    f.detectChanges();
+    expect(buttons[2].ariaLabel).toBe('Play');
+    buttons[4].click();
+    f.detectChanges();
+    expect(buttons[3].disabled).toBe(true);
+    finishExtraction();
+    await vi.waitFor(() => expect(p.count()).toBe(2));
+    f.detectChanges();
+    expect(buttons[3].disabled).toBe(false);
+    expect(p.cursor().page).toBe(12);
+    expect(cloud).toHaveBeenCalledOnce();
+    buttons[3].click();
+    await f.whenStable();
+    expect(p.cursor().paragraph).toBe(1);
+    buttons[1].click();
+    await f.whenStable();
+    expect(p.cursor().paragraph).toBe(0);
+    buttons[0].click();
+    await f.whenStable();
+    expect(p.cursor().page).toBe(11);
+    p.stop();
+  });
+});

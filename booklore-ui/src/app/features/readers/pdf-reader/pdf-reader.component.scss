@@ -285,6 +285,11 @@
     transition: filter 0.22s ease, transform 0.2s ease;
   }
 
+  ::ng-deep .pdfViewer .page[data-listening] {
+    outline: 3px solid #5ec499;
+    outline-offset: 2px;
+  }
+
   // Paint study marks without changing the PDF.js DOM or intercepting the next selection.
   ::ng-deep .textLayer {
     @each $name, $ink in (facc15: #facc15, '4ade80': #4ade80, '38bdf8': #38bdf8, f472b6: #f472b6, fb923c: #fb923c) {
@@ -348,4 +353,17 @@
   .header-center {
     display: none;
   }
+}
+
+@media (max-width: 470px) {
+  .maktabah-pdf-header {
+    gap: 2px;
+    padding-inline: 4px;
+    .header-left, .header-right, .page-stepper { gap: 0; }
+    .page-stepper { padding-inline: 0; }
+    .page-total { display: none; }
+  }
+}
+@media (max-width: 355px) {
+  .maktabah-pdf-header .page-stepper .pdf-icon-btn { display: none; }
 }

@@ -63,13 +63,15 @@ import {ReaderIconComponent} from '../ebook-reader/shared/icon.component';
     }
   `,
   styles: [`
+    :host(.book-paused) { --reader-panel-bottom: calc(70px + env(safe-area-inset-bottom)); }
+
     @media (min-width: 1024px) {
       :host(.aside-open) { --reader-audio-center: calc(50% - 200px); }
     }
 
     .tts-floating-pill {
       position: fixed;
-      bottom: 62px;
+      bottom: var(--reader-panel-bottom, 62px);
       left: var(--reader-audio-center, 50%);
       transform: translateX(-50%);
       z-index: 9500;

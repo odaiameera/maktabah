@@ -65,6 +65,47 @@ describe('OpenAI narration', () => {
     expect(player.status()).toBe('ended');
   });
 
+  it('does not mark queued PDF paragraphs as heard or spend beyond one ahead', async () => {
+    const started: number[] = [];
+    const finished = vi.fn();
+    let next = 0;
+    const read = async () => {
+      const n = ++next;
+      return n <= 3 ? {text: `Paragraph ${n}`, onStart: () => started.push(n)} : null;
+    };
+    player.playSequence(9, read, finished);
+    await vi.waitFor(() => expect(next).toBe(1));
+    http.expectOne(url).flush(audio + done);
+    await vi.waitFor(() => expect(next).toBe(2));
+    http.expectOne(url).flush(audio + done);
+    await Promise.resolve();
+    expect(next).toBe(2);
+    expect(started).toEqual([]);
+    const ctx = AudioDevice.current;
+    ctx.sources[0].onended?.();
+    expect(started).toEqual([1]);
+    await vi.waitFor(() => expect(next).toBe(3));
+    http.expectOne(url).flush(audio + done);
+    ctx.sources[1].onended?.();
+    expect(started).toEqual([1, 2]);
+    expect(finished).not.toHaveBeenCalled();
+    ctx.sources[2].onended?.();
+    await vi.waitFor(() => expect(finished).toHaveBeenCalledOnce());
+    expect(started).toEqual([1, 2, 3]);
+    expect(player.status()).toBe('ended');
+  });
+
+  it('ignores a page that resolves after Stop', async () => {
+    let resolve!: (p: {text: string; onStart: () => void}) => void;
+    const page = new Promise<{text: string; onStart: () => void}>(r => resolve = r);
+    player.playSequence(9, () => page, vi.fn());
+    await Promise.resolve();
+    player.stop();
+    resolve({text: 'Stale', onStart: vi.fn()});
+    await Promise.resolve();
+    http.expectNone(url);
+  });
+
   it('only explains on request and keeps Python indentation and Unicode in the stream', async () => {
     const code = 'for i in range(3):\n    print(i)';
     player.play(9, 'EXPLAIN', [code]);
@@ -123,5 +164,21 @@ describe('OpenAI narration', () => {
     http.expectOne(url).flush('not available', {status: 503, statusText: 'Not configured'});
     expect(player.error()).toContain('not configured');
     http.expectNone(url);
+  });
+
+  it('finishes the audible paragraph before reporting a failed lookahead', async () => {
+    const began = vi.fn();
+    let i = 0;
+    player.playSequence(9, async () => ({text: String(++i), onStart: began}), vi.fn());
+    await vi.waitFor(() => expect(i).toBe(1));
+    http.expectOne(url).flush(audio + done);
+    await vi.waitFor(() => expect(i).toBe(2));
+    http.expectOne(url).flush('', {status: 429, statusText: 'Busy'});
+    expect(player.status()).toBe('playing');
+    expect(began).not.toHaveBeenCalled();
+    AudioDevice.current.sources[0].onended?.();
+    expect(began).toHaveBeenCalledOnce();
+    expect(player.status()).toBe('error');
+    expect(player.error()).toContain('busy');
   });
 });

@@ -1,13 +1,15 @@
 import {Component, inject} from '@angular/core';
 import {CommonModule} from '@angular/common';
+import {ReaderNarrationComponent} from './reader-narration.component';
 import {ReaderTtsService} from './reader-tts.service';
 import {ReaderIconComponent} from '../ebook-reader/shared/icon.component';
 
 @Component({
   selector: 'app-reader-tts-bar',
   standalone: true,
-  imports: [CommonModule, ReaderIconComponent],
+  imports: [CommonModule, ReaderIconComponent, ReaderNarrationComponent],
   template: `
+    <app-reader-narration />
     @if ((tts.state$ | async); as st) {
       @if (st.active) {
         <div class="tts-floating-pill" role="region" aria-label="Read Aloud Controls">
@@ -29,6 +31,29 @@ import {ReaderIconComponent} from '../ebook-reader/shared/icon.component';
             <button type="button" class="tts-rate-btn" (click)="tts.cycleRate()" title="Playback speed">
               {{ st.rate }}×
             </button>
+            <details #picker tabindex="-1" (keydown.escape)="picker.open = false">
+              <summary class="tts-rate-btn" title="Reading voices">Voices</summary>
+              <div class="tts-voices">
+                @for (language of languages; track language.code) {
+                  @let choices = tts.voices()[language.code];
+                  @let selected = tts.preferredVoice(language.code);
+                  <label>
+                    {{ language.name }}
+                    <select #menu [disabled]="!choices.length" (change)="tts.setVoice(language.code, menu.value)">
+                      <option value="" [selected]="!selected">
+                        {{ choices.length ? 'Auto · ' + voiceLabel(choices[0]) : 'Browser default' }}
+                      </option>
+                      @for (voice of choices; track $index) {
+                        <option [value]="voice.voiceURI" [selected]="selected === voice.voiceURI">
+                          {{ voiceLabel(voice) }}
+                        </option>
+                      }
+                    </select>
+                  </label>
+                }
+                <small>Online voices may send text to the voice provider.</small>
+              </div>
+            </details>
             <button type="button" class="tts-btn close" (click)="tts.stop()" title="Stop reading">
               <app-reader-icon name="close" [size]="14"></app-reader-icon>
             </button>
@@ -38,10 +63,14 @@ import {ReaderIconComponent} from '../ebook-reader/shared/icon.component';
     }
   `,
   styles: [`
+    @media (min-width: 1024px) {
+      :host(.aside-open) { --reader-audio-center: calc(50% - 200px); }
+    }
+
     .tts-floating-pill {
       position: fixed;
       bottom: 62px;
-      left: 50%;
+      left: var(--reader-audio-center, 50%);
       transform: translateX(-50%);
       z-index: 9500;
       display: flex;
@@ -81,6 +110,43 @@ import {ReaderIconComponent} from '../ebook-reader/shared/icon.component';
       flex-shrink: 0;
     }
 
+    summary { list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    details[open] summary { background: #2f6b53; }
+
+    .tts-voices {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      right: 0;
+      box-sizing: border-box;
+      width: min(340px, 100%);
+      max-height: 60vh;
+      overflow: auto;
+      display: grid;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 16px;
+      background: #14221c;
+      box-shadow: 0 8px 24px #0003;
+      font-size: 0.85rem;
+      text-align: start;
+
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tts-voices label { display: grid; min-width: 0; gap: 5px; }
+    .tts-voices small { color: #c9d6cf; line-height: 1.4; }
+    .tts-voices select {
+      width: 100%;
+      min-width: 0;
+      font: inherit;
+      padding: 8px;
+      color: inherit;
+      background: #253a30;
+      border: 1px solid #ffffff40;
+      border-radius: 8px;
+    }
+
     .tts-counter {
       font-size: 0.72rem;
       opacity: 0.7;
@@ -100,23 +166,26 @@ import {ReaderIconComponent} from '../ebook-reader/shared/icon.component';
       border-radius: 999px;
       transition: background 0.15s ease;
 
-      &:hover {
-        background: rgba(255, 255, 255, 0.18);
-      }
+    }
+
+    .tts-btn:hover,
+    .tts-rate-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
     }
 
     .tts-btn {
       width: 28px;
       height: 28px;
 
-      &.primary {
-        background: #2f6b53;
-        color: #fff;
-      }
+    }
 
-      &.close:hover {
-        background: rgba(239, 68, 68, 0.35);
-      }
+    .tts-btn.primary {
+      background: #2f6b53;
+      color: #fff;
+    }
+
+    .tts-btn.close:hover {
+      background: rgba(239, 68, 68, 0.35);
     }
 
     .tts-rate-btn {
@@ -131,8 +200,32 @@ import {ReaderIconComponent} from '../ebook-reader/shared/icon.component';
         max-width: 120px;
       }
     }
+
+    @media (max-width: 480px) {
+      .tts-floating-pill {
+        width: calc(100vw - 24px);
+        box-sizing: border-box;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        border-radius: 18px;
+      }
+      .tts-controls { justify-content: space-between; }
+      .tts-text { max-width: none; }
+      .tts-voices select { font-size: 16px; }
+    }
+
+    @media (max-width: 360px) {
+      .tts-counter { display: none; }
+    }
   `]
 })
 export class ReaderTtsBarComponent {
   protected readonly tts = inject(ReaderTtsService);
+  protected readonly languages = [{code: 'en', name: 'English'}, {code: 'ar', name: 'Arabic'}] as const;
+
+  protected voiceLabel(voice: SpeechSynthesisVoice): string {
+    const name = voice.name.replace(/ - (English|Arabic) \([^)]+\)$/, '');
+    return `${voice.localService ? '' : 'online · '}${name} · ${voice.lang}`;
+  }
 }

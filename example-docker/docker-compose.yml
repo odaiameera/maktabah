@@ -12,6 +12,7 @@ services:
       - SEARCH_ENABLED=true                                 # Enable Maktabah unified Meilisearch + Ollama hybrid search
       - MEILISEARCH_URL=http://meilisearch:7700             # Internal Docker network URL for Meilisearch
       - MEILISEARCH_API_KEY=${MEILI_MASTER_KEY:?Set MEILI_MASTER_KEY}
+      - MAKTABAH_OPENAI_API_KEY=${MAKTABAH_OPENAI_API_KEY:-} # Optional, server-side OpenAI narration only
       - OLLAMA_URL=${OLLAMA_URL:-http://host.docker.internal:11434}
       - OLLAMA_EMBED_MODEL=nomic-embed-text-v2-moe          # Multilingual (Arabic + English) MoE embedding model
       - SEARCH_VECTOR_DIMENSIONS=256                        # Matryoshka float32 slice (256 or 768)

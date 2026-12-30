@@ -141,6 +141,31 @@ describe('Maktabah Study Reader Suite', () => {
       ]);
     });
 
+    it('offers a saved highlight without jumping or starting the local tutor', () => {
+      const fixture = TestBed.createComponent(StudyWorkbenchComponent);
+      fixture.componentRef.setInput('bookId', 42);
+      fixture.componentRef.setInput('isOpen', true);
+      fixture.detectChanges();
+      const workbench = fixture.componentInstance;
+      const tts = TestBed.inject(ReaderTtsService);
+      const jump = vi.spyOn(workbench, 'jumpFromAnchor');
+      const play = vi.spyOn(tts.narration, 'play');
+      workbench.highlights = [{id: 4, bookId: 42, cfi: 'pdf:page:2', text: 'print(42)',
+        color: '#FACC15', style: 'highlight', createdAt: ''}];
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      const button = fixture.nativeElement.querySelector('button[title="Listen or explain"]') as HTMLButtonElement;
+      expect(button).toBeTruthy();
+      button.click();
+      expect(tts.passage()).toMatchObject({bookId: 42, scope: 'selection', text: 'print(42)'});
+      expect(workbench.activeTab).toBe('notes');
+      expect(jump).not.toHaveBeenCalled();
+      expect(play).not.toHaveBeenCalled();
+      fixture.componentRef.setInput('bookId', 43);
+      fixture.detectChanges();
+      expect(tts.passage()).toBeNull();
+    });
+
     it('filters margin notes and highlights by search text and color swatch', () => {
       const fixture = TestBed.createComponent(StudyWorkbenchComponent);
       const comp = fixture.componentInstance;
